@@ -130,7 +130,11 @@ public class playerController : MonoBehaviour
         if (navigation.HasPendingTurn)
         {
             Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
-            float maxStep = Mathf.Max(player_data.regularSpeed, player_data.boostedSpeed) * Time.fixedDeltaTime;
+            float maxSpeed = Mathf.Max(
+                player_data.regularSpeed,
+                player_data.boostedSpeed * Mathf.Max(1f, stateMachine.CurrentActionMultiplier)
+            );
+            float maxStep = maxSpeed * Time.fixedDeltaTime;
             TurnTriggerResult turnResult = navigation.EvaluatePendingTurn(posXZ, maxStep, stateMachine.CanExecuteTurn);
 
             if (turnResult.ShouldStartTurn)
@@ -147,7 +151,11 @@ public class playerController : MonoBehaviour
             needsLaneSnap = false;
         }
 
-        motor.ApplyMovement(stateMachine.CurrentState);
+        motor.ApplyMovement(
+            stateMachine.CurrentState,
+            stateMachine.CurrentActionMultiplier,
+            stateMachine.NormalizedActionProgress
+        );
     }
 
     /// <summary>
@@ -187,7 +195,10 @@ public class playerController : MonoBehaviour
             needsLaneSnap = true;
         }
 
-        visualController.ApplyState(next);
+        float duration = next == PlayerState.Turning
+            ? turnRotationDuration
+            : stateMachine.CurrentActionDuration;
+        visualController.ApplyState(next, duration, stateMachine.CurrentActionMultiplier, stateMachine.CurrentTurnDirection);
     }
 
     /// <summary>
@@ -197,7 +208,7 @@ public class playerController : MonoBehaviour
     {
         needsLaneSnap = false;
         motor.SnapHorizontalPosition(turnResult.TargetPositionXZ);
-        stateMachine.EnterTurning();
+        stateMachine.EnterTurning(turnResult.RotationDegrees);
         currentAxis = navigation.CurrentAxis.Name;
 
         if (GameMaster.Instance != null)

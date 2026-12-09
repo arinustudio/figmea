@@ -1,7 +1,8 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Sincroniza el Animator del personaje y la rotación visual desacoplada del slide según el estado activo.
+/// Sincroniza el Animator del personaje, la velocidad dinámica de clips y la rotación visual desacoplada del slide según el estado activo.
 /// </summary>
 public class PlayerVisualController
 {
@@ -14,8 +15,11 @@ public class PlayerVisualController
     /// <summary>Transform del nodo hijo visual sobre el que se aplican rotaciones estéticas sin afectar la física.</summary>
     private readonly Transform visualRoot;
 
+    /// <summary>Duraciones cacheadas de los clips de animación por nombre.</summary>
+    private readonly Dictionary<string, float> clipLengths = new Dictionary<string, float>(4);
+
     /// <summary>
-    /// Crea el controlador visual validando que exista un nodo visual asignado para la rotación del slide.
+    /// Crea el controlador visual cacheando las duraciones de los clips relevantes del Animator.
     /// </summary>
     public PlayerVisualController(Animator animator, Transform visualRoot)
     {
@@ -26,12 +30,14 @@ public class PlayerVisualController
         {
             Debug.LogWarning("PlayerVisualController: visualRoot no está asignado. La rotación visual del slide no se aplicará.");
         }
+
+        CacheClipLengths();
     }
 
     /// <summary>
-    /// Actualiza los parámetros booleanos del Animator y orienta <see cref="visualRoot"/> según el estado actual.
+    /// Actualiza los parámetros booleanos y de velocidad del Animator, reinicia el clip si corresponde y orienta <see cref="visualRoot"/>.
     /// </summary>
-    public void ApplyState(PlayerState state)
+    public void ApplyState(PlayerState state, float actionDuration = 0f, float speedMultiplier = 1f, int turnDirection = 0)
     {
         if (animator != null)
         {
@@ -39,7 +45,46 @@ public class PlayerVisualController
             animator.SetBool("left", state == PlayerState.MovingLeft);
             animator.SetBool("right", state == PlayerState.MovingRight);
             animator.SetBool("sliding", state == PlayerState.Sliding);
+            animator.SetBool("braking", state == PlayerState.Braking);
             animator.SetBool("stopped", state == PlayerState.Stopped);
+            animator.SetBool("turnLeft", state == PlayerState.Turning && turnDirection < 0);
+            animator.SetBool("turnRight", state == PlayerState.Turning && turnDirection > 0);
+
+            switch (state)
+            {
+                case PlayerState.MovingLeft:
+                    ApplyScaledClip("slideLeft", speedMultiplier > 1f ? 0.03f : 0.06f, speedMultiplier);
+                    break;
+
+                case PlayerState.MovingRight:
+                    ApplyScaledClip("slideRight", speedMultiplier > 1f ? 0.03f : 0.06f, speedMultiplier);
+                    break;
+
+                case PlayerState.Sliding:
+                    ApplyScaledClip("slide", 0.03f, speedMultiplier);
+                    break;
+
+                case PlayerState.Braking:
+                    ApplyTimedClip("suddenStop", "fastStop", 0.04f, actionDuration);
+                    break;
+
+                case PlayerState.Turning:
+                    if (turnDirection != 0)
+                    {
+                        string turnClip = turnDirection < 0 ? "slideRight" : "slideLeft";
+                        string turnState = turnDirection < 0 ? "turnLeft" : "turnRight";
+                        ApplyTimedClip(turnClip, turnState, 0.04f, actionDuration);
+                    }
+                    else
+                    {
+                        animator.SetFloat("actionAnimSpeed", 1f);
+                    }
+                    break;
+
+                default:
+                    animator.SetFloat("actionAnimSpeed", 1f);
+                    break;
+            }
         }
 
         if (visualRoot != null)
@@ -48,5 +93,50 @@ public class PlayerVisualController
                 ? SlideLocalRotation
                 : Quaternion.identity;
         }
+    }
+
+    private void CacheClipLengths()
+    {
+        if (animator == null || animator.runtimeAnimatorController == null)
+        {
+            return;
+        }
+
+        AnimationClip[] clips = animator.runtimeAnimatorController.animationClips;
+        for (int i = 0; i < clips.Length; i++)
+        {
+            AnimationClip clip = clips[i];
+            if (clip == null)
+            {
+                continue;
+            }
+
+            if (clip.name == "slideLeft" ||
+                clip.name == "slideRight" ||
+                clip.name == "slide" ||
+                clip.name == "suddenStop")
+            {
+                clipLengths[clip.name] = clip.length;
+            }
+        }
+    }
+
+    private void ApplyScaledClip(string crossFadeState, float crossFadeTime, float speedMultiplier)
+    {
+        animator.SetFloat("actionAnimSpeed", Mathf.Max(1f, speedMultiplier));
+        animator.CrossFadeInFixedTime(crossFadeState, crossFadeTime, 0, 0f);
+    }
+
+    private void ApplyTimedClip(string clipName, string crossFadeState, float crossFadeTime, float targetDuration)
+    {
+        animator.SetFloat("actionAnimSpeed", ComputeAnimSpeed(clipName, targetDuration));
+        animator.CrossFadeInFixedTime(crossFadeState, crossFadeTime, 0, 0f);
+    }
+
+    private float ComputeAnimSpeed(string clipName, float targetDuration)
+    {
+        return clipLengths.TryGetValue(clipName, out float clipLength) && clipLength > 0f && targetDuration > 0f
+            ? clipLength / targetDuration
+            : 1f;
     }
 }

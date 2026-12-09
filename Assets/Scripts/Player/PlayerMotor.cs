@@ -43,9 +43,9 @@ public class PlayerMotor
     }
 
     /// <summary>
-    /// Calcula y aplica la velocidad horizontal según el <see cref="PlayerState"/> activo, preservando la componente vertical (gravedad).
+    /// Calcula y aplica la velocidad horizontal según el <see cref="PlayerState"/> activo, multiplicador de acción y progreso de frenado.
     /// </summary>
-    public void ApplyMovement(PlayerState state)
+    public void ApplyMovement(PlayerState state, float speedMultiplier = 1f, float brakingProgress = 0f)
     {
         Vector3 horizontalVelocity;
         switch (state)
@@ -56,16 +56,23 @@ public class PlayerMotor
                 break;
 
             case PlayerState.Boosted:
-            case PlayerState.Sliding:
                 horizontalVelocity = rootTransform.forward * characterData.boostedSpeed;
                 break;
 
+            case PlayerState.Sliding:
+                horizontalVelocity = rootTransform.forward * (characterData.boostedSpeed * Mathf.Max(1f, speedMultiplier));
+                break;
+
             case PlayerState.MovingLeft:
-                horizontalVelocity = -rootTransform.right * characterData.boostedSpeed;
+                horizontalVelocity = -rootTransform.right * (characterData.boostedSpeed * Mathf.Max(1f, speedMultiplier));
                 break;
 
             case PlayerState.MovingRight:
-                horizontalVelocity = rootTransform.right * characterData.boostedSpeed;
+                horizontalVelocity = rootTransform.right * (characterData.boostedSpeed * Mathf.Max(1f, speedMultiplier));
+                break;
+
+            case PlayerState.Braking:
+                horizontalVelocity = rootTransform.forward * Mathf.Lerp(characterData.boostedSpeed, 0f, Mathf.Clamp01(brakingProgress));
                 break;
 
             case PlayerState.Running:

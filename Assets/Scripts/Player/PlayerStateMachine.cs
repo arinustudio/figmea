@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 /// <summary>
 /// Estados mutuamente excluyentes en los que puede encontrarse el jugador.
@@ -15,6 +16,8 @@ public enum PlayerState
     MovingRight,
     /// <summary>Deslizamiento rápido hacia adelante con rotación visual desacoplada.</summary>
     Sliding,
+    /// <summary>Frenado rápido desde estado Boosted antes de detenerse o reanudar marcha.</summary>
+    Braking,
     /// <summary>Detenido temporalmente mientras se mantiene el comando de alto.</summary>
     Stopped,
     /// <summary>Ejecutando un giro en esquina (bloquea inputs y movimiento hasta finalizar).</summary>
@@ -41,23 +44,53 @@ public enum PlayerCommand
 }
 
 /// <summary>
-/// Máquina de estados finita del jugador que controla temporizadores, exclusión mutua de acciones y notificaciones de cambio de estado.
+/// Máquina de estados finita del jugador que controla temporizadores de boost y acción, encadenamiento de acciones, frenado y giros.
 /// </summary>
 public class PlayerStateMachine
 {
-    /// <summary>Datos de duraciones de cada acción del personaje (boostDuration, movementDuration, slideDuration).</summary>
+    private const float MinActionDuration = 0.02f;
+
+    /// <summary>Datos de duraciones y multiplicadores de acción del personaje.</summary>
     private readonly CharacterData data;
 
-    /// <summary>Temporizador único restante (en segundos) del estado temporal actualmente activo.</summary>
-    private float stateTimer;
+    /// <summary>Temporizador restante (en segundos) de la ventana de boost activa.</summary>
+    private float boostTimer;
+
+    /// <summary>Temporizador restante (en segundos) de la acción temporal actualmente en ejecución.</summary>
+    private float actionTimer;
+
+    /// <summary>Cantidad de desplazamientos laterales consecutivos encadenados durante el boost.</summary>
+    private int lateralChainCount;
+
+    /// <summary>Cantidad de deslizamientos consecutivos encadenados durante el boost.</summary>
+    private int slideChainCount;
 
     /// <summary>Estado actualmente activo del jugador.</summary>
     public PlayerState CurrentState { get; private set; } = PlayerState.Running;
 
-    /// <summary>Tiempo restante en segundos del estado temporal actual (0 si no aplica).</summary>
-    public float StateTimer => stateTimer;
+    /// <summary>Tiempo restante en segundos de la acción actual o del boost si no hay acción en curso.</summary>
+    public float StateTimer => actionTimer > 0f ? actionTimer : boostTimer;
 
-    /// <summary>Indica si el estado actual permite iniciar un giro de esquina de inmediato (bloqueado durante cambios de carril, slide o giro).</summary>
+    /// <summary>Tiempo restante en segundos de la ventana de boost.</summary>
+    public float BoostTimer => boostTimer;
+
+    /// <summary>Indica si el boost sigue activo.</summary>
+    public bool IsBoostActive => boostTimer > 0f;
+
+    /// <summary>Multiplicador de velocidad/duración activo para la acción actual (1f fuera de boost).</summary>
+    public float CurrentActionMultiplier { get; private set; } = 1f;
+
+    /// <summary>Duración configurada en segundos de la acción actual (0f si no aplica).</summary>
+    public float CurrentActionDuration { get; private set; }
+
+    /// <summary>Progreso normalizado [0, 1] de la acción actual.</summary>
+    public float NormalizedActionProgress =>
+        CurrentActionDuration > 0f ? Mathf.Clamp01(1f - actionTimer / CurrentActionDuration) : 1f;
+
+    /// <summary>Dirección del giro activo (-1 izquierda, +1 derecha, 0 ninguno).</summary>
+    public int CurrentTurnDirection { get; private set; }
+
+    /// <summary>Indica si el estado actual permite iniciar un giro de esquina de inmediato.</summary>
     public bool CanExecuteTurn =>
         CurrentState != PlayerState.MovingLeft &&
         CurrentState != PlayerState.MovingRight &&
@@ -68,7 +101,7 @@ public class PlayerStateMachine
     public event Action<PlayerState, PlayerState> OnStateChanged;
 
     /// <summary>
-    /// Inicializa la máquina de estados con la configuración de duraciones del personaje.
+    /// Inicializa la máquina de estados con la configuración de duraciones y multiplicadores del personaje.
     /// </summary>
     public PlayerStateMachine(CharacterData characterData)
     {
@@ -76,7 +109,7 @@ public class PlayerStateMachine
     }
 
     /// <summary>
-    /// Actualiza el temporizador activo y evalúa transiciones de estado en función del comando recibido.
+    /// Actualiza temporizadores de boost y acción y evalúa transiciones de estado en función del comando recibido.
     /// </summary>
     public void Tick(float deltaTime, PlayerCommand command, Func<int, bool> canChangeLane, Action<int> onLaneChangeCommitted)
     {
@@ -85,13 +118,86 @@ public class PlayerStateMachine
             return;
         }
 
-        if (IsTimedState(CurrentState))
+        if (boostTimer > 0f)
         {
-            stateTimer -= deltaTime;
-            if (stateTimer <= 0f)
+            boostTimer = Mathf.Max(0f, boostTimer - deltaTime);
+        }
+
+        if (IsTimedActionState(CurrentState))
+        {
+            actionTimer -= deltaTime;
+            if (actionTimer <= 0f)
             {
-                stateTimer = 0f;
+                actionTimer = 0f;
+                CurrentActionMultiplier = 1f;
+                CurrentActionDuration = 0f;
+
+                if (CurrentState == PlayerState.Braking)
+                {
+                    TransitionTo(command == PlayerCommand.Stop ? PlayerState.Stopped : PlayerState.Running);
+                }
+                else if (boostTimer > 0f)
+                {
+                    TransitionTo(PlayerState.Boosted);
+                }
+                else
+                {
+                    ResetChains();
+                    TransitionTo(PlayerState.Running);
+                }
+            }
+            return;
+        }
+
+        if (CurrentState == PlayerState.Boosted)
+        {
+            if (boostTimer <= 0f)
+            {
+                ResetChains();
+                CurrentActionMultiplier = 1f;
                 TransitionTo(PlayerState.Running);
+                return;
+            }
+
+            switch (command)
+            {
+                case PlayerCommand.Left:
+                case PlayerCommand.Right:
+                    int delta = command == PlayerCommand.Left ? -1 : 1;
+                    if (canChangeLane != null && canChangeLane(delta))
+                    {
+                        onLaneChangeCommitted?.Invoke(delta);
+                        slideChainCount = 0;
+                        lateralChainCount++;
+                        float baseMult = Mathf.Max(1f, data.boostActionBaseMultiplier);
+                        float mult = baseMult + (lateralChainCount - 1) * Mathf.Max(0f, data.lateralChainStep);
+                        CurrentActionMultiplier = mult;
+                        CurrentActionDuration = Mathf.Max(MinActionDuration, data.movementDuration / mult);
+                        actionTimer = CurrentActionDuration;
+                        TransitionTo(delta < 0 ? PlayerState.MovingLeft : PlayerState.MovingRight);
+                    }
+                    break;
+
+                case PlayerCommand.Slide:
+                    lateralChainCount = 0;
+                    slideChainCount++;
+                    float slideBaseMult = Mathf.Max(1f, data.boostActionBaseMultiplier);
+                    float maxSlide = Mathf.Max(slideBaseMult, data.slideChainMaxMultiplier);
+                    float slideMult = (slideChainCount % 2 == 1) ? slideBaseMult : maxSlide;
+                    CurrentActionMultiplier = slideMult;
+                    CurrentActionDuration = Mathf.Max(MinActionDuration, data.slideDuration / slideMult);
+                    actionTimer = CurrentActionDuration;
+                    TransitionTo(PlayerState.Sliding);
+                    break;
+
+                case PlayerCommand.Stop:
+                    boostTimer = 0f;
+                    ResetChains();
+                    CurrentActionMultiplier = 1f;
+                    CurrentActionDuration = Mathf.Max(MinActionDuration, data.boostedBrakeDuration);
+                    actionTimer = CurrentActionDuration;
+                    TransitionTo(PlayerState.Braking);
+                    break;
             }
             return;
         }
@@ -109,45 +215,56 @@ public class PlayerStateMachine
         switch (command)
         {
             case PlayerCommand.Run:
-                stateTimer = data.boostDuration;
+                ResetChains();
+                CurrentActionMultiplier = 1f;
+                CurrentActionDuration = 0f;
+                boostTimer = Mathf.Max(MinActionDuration, data.boostDuration);
                 TransitionTo(PlayerState.Boosted);
                 break;
 
             case PlayerCommand.Left:
-                if (canChangeLane != null && canChangeLane(-1))
-                {
-                    onLaneChangeCommitted?.Invoke(-1);
-                    stateTimer = data.movementDuration;
-                    TransitionTo(PlayerState.MovingLeft);
-                }
-                break;
-
             case PlayerCommand.Right:
-                if (canChangeLane != null && canChangeLane(1))
+                int delta = command == PlayerCommand.Left ? -1 : 1;
+                if (canChangeLane != null && canChangeLane(delta))
                 {
-                    onLaneChangeCommitted?.Invoke(1);
-                    stateTimer = data.movementDuration;
-                    TransitionTo(PlayerState.MovingRight);
+                    onLaneChangeCommitted?.Invoke(delta);
+                    ResetChains();
+                    CurrentActionMultiplier = 1f;
+                    CurrentActionDuration = Mathf.Max(MinActionDuration, data.movementDuration);
+                    actionTimer = CurrentActionDuration;
+                    TransitionTo(delta < 0 ? PlayerState.MovingLeft : PlayerState.MovingRight);
                 }
                 break;
 
             case PlayerCommand.Slide:
-                stateTimer = data.slideDuration;
+                ResetChains();
+                CurrentActionMultiplier = 1f;
+                CurrentActionDuration = Mathf.Max(MinActionDuration, data.slideDuration);
+                actionTimer = CurrentActionDuration;
                 TransitionTo(PlayerState.Sliding);
                 break;
 
             case PlayerCommand.Stop:
+                ResetChains();
+                CurrentActionMultiplier = 1f;
+                CurrentActionDuration = 0f;
                 TransitionTo(PlayerState.Stopped);
                 break;
         }
     }
 
     /// <summary>
-    /// Fuerza la entrada al estado <see cref="PlayerState.Turning"/> limpiando cualquier temporizador activo.
+    /// Fuerza la entrada al estado <see cref="PlayerState.Turning"/> registrando la dirección del giro y limpiando temporizadores y cadenas.
     /// </summary>
-    public void EnterTurning()
+    public void EnterTurning(float rotationDegrees)
     {
-        stateTimer = 0f;
+        bool wasBoosted = boostTimer > 0f;
+        boostTimer = 0f;
+        actionTimer = 0f;
+        ResetChains();
+        CurrentActionMultiplier = 1f;
+        CurrentActionDuration = 0f;
+        CurrentTurnDirection = wasBoosted ? (rotationDegrees >= 0f ? 1 : -1) : 0;
         TransitionTo(PlayerState.Turning);
     }
 
@@ -156,19 +273,27 @@ public class PlayerStateMachine
     /// </summary>
     public void ExitTurning()
     {
-        stateTimer = 0f;
+        boostTimer = 0f;
+        actionTimer = 0f;
+        ResetChains();
+        CurrentActionMultiplier = 1f;
+        CurrentActionDuration = 0f;
+        CurrentTurnDirection = 0;
         TransitionTo(PlayerState.Running);
     }
 
-    /// <summary>
-    /// Determina si un estado depende de <see cref="stateTimer"/> para volver automáticamente a Running.
-    /// </summary>
-    private static bool IsTimedState(PlayerState state)
+    private void ResetChains()
     {
-        return state == PlayerState.Boosted ||
-               state == PlayerState.MovingLeft ||
+        lateralChainCount = 0;
+        slideChainCount = 0;
+    }
+
+    private static bool IsTimedActionState(PlayerState state)
+    {
+        return state == PlayerState.MovingLeft ||
                state == PlayerState.MovingRight ||
-               state == PlayerState.Sliding;
+               state == PlayerState.Sliding ||
+               state == PlayerState.Braking;
     }
 
     /// <summary>
