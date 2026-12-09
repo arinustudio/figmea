@@ -113,7 +113,7 @@ public class playerController : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (!other.gameObject.CompareTag("turnCollider"))
+        if (!other.isTrigger)
         {
             return;
         }
@@ -123,11 +123,15 @@ public class playerController : MonoBehaviour
             return;
         }
 
-        turnController tc = other.gameObject.GetComponent<turnController>();
-        if (tc != null && tc.axis != null && tc.axis.Length == 1)
+        if (!other.TryGetComponent(out banquetaData sidewalk) || !sidewalk.IsTurnTrigger(other))
         {
-            Vector2 triggerCenterXZ = new Vector2(other.transform.position.x, other.transform.position.z);
-            navigation.TryQueueTurn(tc.axis[0], triggerCenterXZ);
+            return;
+        }
+
+        Vector2 playerPosXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
+        if (sidewalk.TryResolveTargetAxis(playerPosXZ, navigation.CurrentAxis, out RailAxis targetAxis))
+        {
+            navigation.TryQueueTurn(targetAxis, sidewalk.CenterXZ);
         }
     }
 

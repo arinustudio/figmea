@@ -100,6 +100,16 @@ public class LaneNavigationSystem
             return false;
         }
 
+        return TryQueueTurn(candidateAxis, triggerCenterXZ);
+    }
+
+    public bool TryQueueTurn(RailAxis candidateAxis, Vector2 triggerCenterXZ)
+    {
+        if (hasPendingTurn || candidateAxis.IsCollinearWith(CurrentAxis))
+        {
+            return false;
+        }
+
         if (!TryBuildRailsForAxis(candidateAxis, triggerCenterXZ, nextRailAnchors))
         {
             ClearPendingTurn();

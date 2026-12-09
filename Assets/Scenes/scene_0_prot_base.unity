@@ -119,213 +119,6 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &10501300
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 10501303}
-  - component: {fileID: 10501302}
-  - component: {fileID: 10501301}
-  m_Layer: 0
-  m_Name: turnCollider135
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &10501301
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10501300}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x+z-
---- !u!65 &10501302
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10501300}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 50}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &10501303
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 10501300}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.92387956, z: 0, w: 0.38268343}
-  m_LocalPosition: {x: 89.25, y: 1.61, z: 141}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 135, z: 0}
---- !u!1 &12738318
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 12738321}
-  - component: {fileID: 12738320}
-  - component: {fileID: 12738319}
-  m_Layer: 0
-  m_Name: turnColliderXN
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &12738319
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 12738318}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x-
---- !u!65 &12738320
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 12738318}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 12}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &12738321
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 12738318}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 79.5, y: 1.61, z: 43.648}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
---- !u!1 &355171428
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 355171431}
-  - component: {fileID: 355171430}
-  - component: {fileID: 355171429}
-  m_Layer: 0
-  m_Name: turnColliderZn
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &355171429
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 355171428}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - z-
---- !u!65 &355171430
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 355171428}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 10, y: 3, z: 12}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &355171431
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 355171428}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 110.7201, y: 1.61, z: 120.7}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &441519817
 GameObject:
   m_ObjectHideFlags: 0
@@ -338,6 +131,8 @@ GameObject:
   - component: {fileID: 441519820}
   - component: {fileID: 441519819}
   - component: {fileID: 441519818}
+  - component: {fileID: 441519823}
+  - component: {fileID: 441519822}
   m_Layer: 0
   m_Name: banqueta_zN
   m_TagString: Untagged
@@ -438,46 +233,31 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &462465249
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 462465252}
-  - component: {fileID: 462465251}
-  - component: {fileID: 462465250}
-  m_Layer: 0
-  m_Name: turnColliderZp
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &462465250
+--- !u!114 &441519822
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 462465249}
+  m_GameObject: {fileID: 441519817}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - z+
---- !u!65 &462465251
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: z-
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 441519823}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &441519823
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 462465249}
+  m_GameObject: {fileID: 441519817}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -487,26 +267,11 @@ BoxCollider:
     m_Bits: 0
   m_LayerOverridePriority: 0
   m_IsTrigger: 1
-  m_ProvidesContacts: 1
+  m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 10, y: 3, z: 18}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &462465252
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 462465249}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 78.49}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &532711084
 GameObject:
   m_ObjectHideFlags: 0
@@ -519,6 +284,7 @@ GameObject:
   - component: {fileID: 532711087}
   - component: {fileID: 532711086}
   - component: {fileID: 532711089}
+  - component: {fileID: 532711091}
   - component: {fileID: 532711090}
   m_Layer: 0
   m_Name: banqueta_xPzP
@@ -620,7 +386,25 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1.0000002, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!65 &532711090
+--- !u!114 &532711090
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 532711084}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x+z+
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 532711091}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &532711091
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -635,81 +419,12 @@ BoxCollider:
     serializedVersion: 2
     m_Bits: 0
   m_LayerOverridePriority: 0
-  m_IsTrigger: 0
+  m_IsTrigger: 1
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 2}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!1 &594543639
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 594543641}
-  - component: {fileID: 594543640}
-  - component: {fileID: 594543642}
-  m_Layer: 0
-  m_Name: turnCollider45
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!65 &594543640
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594543639}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 33}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &594543641
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594543639}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.38268343, z: 0, w: 0.92387956}
-  m_LocalPosition: {x: 0.6, y: 1.61, z: 120.14}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 45, z: 0}
---- !u!114 &594543642
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 594543639}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x+z+
+  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &605720284
 GameObject:
   m_ObjectHideFlags: 0
@@ -722,6 +437,8 @@ GameObject:
   - component: {fileID: 605720287}
   - component: {fileID: 605720286}
   - component: {fileID: 605720285}
+  - component: {fileID: 605720290}
+  - component: {fileID: 605720289}
   m_Layer: 0
   m_Name: banqueta_xNzN
   m_TagString: Untagged
@@ -822,6 +539,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 225, z: 0}
+--- !u!114 &605720289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605720284}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x-z-
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 605720290}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &605720290
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 605720284}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &647853693
 GameObject:
   m_ObjectHideFlags: 0
@@ -1163,6 +919,8 @@ GameObject:
   - component: {fileID: 1081873408}
   - component: {fileID: 1081873407}
   - component: {fileID: 1081873406}
+  - component: {fileID: 1081873411}
+  - component: {fileID: 1081873410}
   m_Layer: 0
   m_Name: banqueta_xN
   m_TagString: Untagged
@@ -1263,6 +1021,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!114 &1081873410
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081873405}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x-
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 1081873411}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &1081873411
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1081873405}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.3599999}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &1088373027
 GameObject:
   m_ObjectHideFlags: 0
@@ -1275,6 +1072,8 @@ GameObject:
   - component: {fileID: 1088373030}
   - component: {fileID: 1088373029}
   - component: {fileID: 1088373028}
+  - component: {fileID: 1088373033}
+  - component: {fileID: 1088373032}
   m_Layer: 0
   m_Name: banqueta_xNzP
   m_TagString: Untagged
@@ -1375,6 +1174,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 315, z: 0}
+--- !u!114 &1088373032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088373027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x-z+
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 1088373033}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &1088373033
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1088373027}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &1185050767 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 0d9c56fe314afb64fb573372db0f3922, type: 3}
@@ -1407,75 +1245,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 0d9c56fe314afb64fb573372db0f3922, type: 3}
   m_PrefabInstance: {fileID: 1729912938}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &1346727433
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1346727436}
-  - component: {fileID: 1346727435}
-  - component: {fileID: 1346727434}
-  m_Layer: 0
-  m_Name: turnCollider315
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1346727434
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1346727433}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x-z+
---- !u!65 &1346727435
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1346727433}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 33}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &1346727436
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1346727433}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.3826836, z: -0, w: -0.92387944}
-  m_LocalPosition: {x: 33.25, y: 1.61, z: 43.24}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 315, z: 0}
 --- !u!1 &1401556606
 GameObject:
   m_ObjectHideFlags: 0
@@ -1488,6 +1257,8 @@ GameObject:
   - component: {fileID: 1401556609}
   - component: {fileID: 1401556608}
   - component: {fileID: 1401556607}
+  - component: {fileID: 1401556612}
+  - component: {fileID: 1401556611}
   m_Layer: 0
   m_Name: banqueta_xPzN
   m_TagString: Untagged
@@ -1588,6 +1359,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 135, z: 0}
+--- !u!114 &1401556611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1401556606}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x+z-
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 1401556612}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &1401556612
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1401556606}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.3599999}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &1444313844
 GameObject:
   m_ObjectHideFlags: 0
@@ -1728,75 +1538,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1457939829
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1457939832}
-  - component: {fileID: 1457939831}
-  - component: {fileID: 1457939830}
-  m_Layer: 0
-  m_Name: turnColliderX
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1457939830
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1457939829}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x+
---- !u!65 &1457939831
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1457939829}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 12}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &1457939832
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1457939829}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 34.6, y: 1.61, z: 152.36}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!1 &1615824691
 GameObject:
   m_ObjectHideFlags: 0
@@ -1809,6 +1550,8 @@ GameObject:
   - component: {fileID: 1615824694}
   - component: {fileID: 1615824693}
   - component: {fileID: 1615824692}
+  - component: {fileID: 1615824697}
+  - component: {fileID: 1615824696}
   m_Layer: 0
   m_Name: banqueta_xP
   m_TagString: Untagged
@@ -1909,6 +1652,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+--- !u!114 &1615824696
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615824691}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: x+
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 1615824697}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &1615824697
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1615824691}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.3599999}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &1658889849
 GameObject:
   m_ObjectHideFlags: 0
@@ -2256,75 +2038,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1893181527
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1893181530}
-  - component: {fileID: 1893181529}
-  - component: {fileID: 1893181528}
-  m_Layer: 0
-  m_Name: turnCollider225
-  m_TagString: turnCollider
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1893181528
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893181527}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0efcc9c04fe4353429d661a2a6d7d72b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::turnController
-  available: 1
-  axis:
-  - x-z-
---- !u!65 &1893181529
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893181527}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 1
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 12, y: 3, z: 24}
-  m_Center: {x: 0, y: 0, z: 0}
---- !u!4 &1893181530
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1893181527}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.9238796, z: -0, w: -0.38268325}
-  m_LocalPosition: {x: 110.35, y: 1.61, z: 76.12}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 225, z: 0}
 --- !u!1 &1992559501
 GameObject:
   m_ObjectHideFlags: 0
@@ -2442,6 +2155,8 @@ GameObject:
   - component: {fileID: 2050543804}
   - component: {fileID: 2050543803}
   - component: {fileID: 2050543802}
+  - component: {fileID: 2050543807}
+  - component: {fileID: 2050543806}
   m_Layer: 0
   m_Name: banqueta_z
   m_TagString: Untagged
@@ -2542,6 +2257,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2050543806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2050543801}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::banquetaData
+  axis: z+
+  allowBothDirections: 1
+  turnTriggerCollider: {fileID: 2050543807}
+  autoConfigureTrigger: 1
+  anticipationDistance: 9
+  triggerHeight: 3
+--- !u!65 &2050543807
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2050543801}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Center: {x: 0, y: 5, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -2560,12 +2314,4 @@ SceneRoots:
   - {fileID: 1866709644}
   - {fileID: 1444313849}
   - {fileID: 1811182259}
-  - {fileID: 594543641}
-  - {fileID: 1346727436}
-  - {fileID: 10501303}
-  - {fileID: 1457939832}
-  - {fileID: 12738321}
-  - {fileID: 355171431}
-  - {fileID: 462465252}
   - {fileID: 647853697}
-  - {fileID: 1893181530}

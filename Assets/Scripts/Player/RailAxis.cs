@@ -19,6 +19,16 @@ public readonly struct RailAxis : IEquatable<RailAxis>
     public Vector2 Direction { get; }
     public Vector2 Right { get; }
 
+    public RailAxis Opposite
+    {
+        get
+        {
+            int oppositeCwIndex = (ClockwiseIndex + 4) % 8;
+            TryParse(ClockwiseNames[oppositeCwIndex], out RailAxis opposite);
+            return opposite;
+        }
+    }
+
     private RailAxis(string name, int clockwiseIndex, float angleDegrees)
     {
         Name = name;
@@ -49,6 +59,11 @@ public readonly struct RailAxis : IEquatable<RailAxis>
     }
 
     public static RailAxis Default => new RailAxis("z+", 0, 90f);
+
+    public bool IsCollinearWith(RailAxis other)
+    {
+        return (ClockwiseIndex % 4) == (other.ClockwiseIndex % 4);
+    }
 
     public static float GetShortestRotationDegrees(RailAxis from, RailAxis to)
     {
