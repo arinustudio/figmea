@@ -3,8 +3,6 @@ using UnityEngine;
 [CreateAssetMenu(fileName = "CharacterData", menuName = "Scriptable Objects/CharacterData")]
 public class CharacterData : ScriptableObject
 {
-    public string name;
-
     public float regularSpeed;
     public float maxRegularSpeed;
 

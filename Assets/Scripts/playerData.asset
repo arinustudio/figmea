@@ -12,7 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ccdf6d0b2bc24345908065a844c2061, type: 3}
   m_Name: playerData
   m_EditorClassIdentifier: Assembly-CSharp::CharacterData
-  name: Robert
   regularSpeed: 3.6
   maxRegularSpeed: 2.7
   boostedSpeed: 9

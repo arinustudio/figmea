@@ -12,6 +12,7 @@ public class cameraController : MonoBehaviour
     private CinemachineCamera vcam;
     private CinemachinePanTilt panTilt;
     public float targetPan;
+    private Coroutine rotateCoroutine;
 
     void Start()
     {
@@ -21,7 +22,7 @@ public class cameraController : MonoBehaviour
 
         if (panTilt == null)
         {
-            Debug.LogError("No se encontró el componente CinemachinePanTilt en este GameObject.");
+            Debug.LogError("No se encontrÃ³ el componente CinemachinePanTilt en este GameObject.");
         }
         //else
         //{
@@ -35,11 +36,17 @@ public class cameraController : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
+        if (GameMaster.Instance == null || panTilt == null) return;
+
         float rotation = GameMaster.Instance.cameraRotation;    
         if (rotation != 0f)
         {
             rotate(rotation);
-            StartCoroutine(RotateRoutine());
+            if (rotateCoroutine != null)
+            {
+                StopCoroutine(rotateCoroutine);
+            }
+            rotateCoroutine = StartCoroutine(RotateRoutine());
             GameMaster.Instance.cameraRotation = 0f;
         }
         //panTilt.PanAxis.Value = Mathf.Lerp(panTilt.PanAxis.Value, targetPan, Time.deltaTime * rotationSpeed);
@@ -55,7 +62,7 @@ public class cameraController : MonoBehaviour
     {
         float startPan = panTilt.PanAxis.Value;
         float elapsed = 0f;
-        float duration = 0.4f;  // Duración rotación
+        float duration = 0.4f;  // DuraciÃ³n rotaciÃ³n
         float durationTwo = 0.2f;
         float durationTree = 0.1f;
         float targetPanOne = targetPan + (targetPan - startPan) * 0.2f;  
@@ -85,6 +92,7 @@ public class cameraController : MonoBehaviour
             yield return null;
         }
         panTilt.PanAxis.Value = targetPan;
+        rotateCoroutine = null;
     }
 
 }
