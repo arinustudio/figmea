@@ -1,19 +1,40 @@
 using UnityEngine;
 
+/// <summary>
+/// Encapsula la física de movimiento horizontal, el alineado a carril y la rotación física de giros en esquinas.
+/// </summary>
 public class PlayerMotor
 {
+    /// <summary>Rigidbody raíz del jugador sobre el cual se aplican velocidades y rotaciones físicas.</summary>
     private readonly Rigidbody rigidbody;
+
+    /// <summary>Transform raíz del jugador usado para obtener los vectores forward y right.</summary>
     private readonly Transform rootTransform;
+
+    /// <summary>Datos de velocidades del personaje (regularSpeed, boostedSpeed).</summary>
     private readonly CharacterData characterData;
 
+    /// <summary>Indica si hay una interpolación de rotación de esquina actualmente en curso.</summary>
     private bool isRotatingTurn;
+
+    /// <summary>Ángulo Y inicial al comenzar la rotación de esquina.</summary>
     private float turnStartYaw;
+
+    /// <summary>Ángulo Y objetivo al finalizar la rotación de esquina.</summary>
     private float turnTargetYaw;
+
+    /// <summary>Tiempo acumulado transcurrido durante la rotación de esquina actual.</summary>
     private float turnElapsed;
+
+    /// <summary>Duración total configurada para completar la rotación de esquina.</summary>
     private float turnDuration;
 
+    /// <summary>Verdadero mientras el motor está ejecutando la rotación física de una esquina.</summary>
     public bool IsRotatingTurn => isRotatingTurn;
 
+    /// <summary>
+    /// Inicializa el motor físico con las referencias al cuerpo rígido, transform raíz y datos del personaje.
+    /// </summary>
     public PlayerMotor(Rigidbody rigidbody, Transform rootTransform, CharacterData characterData)
     {
         this.rigidbody = rigidbody;
@@ -21,6 +42,9 @@ public class PlayerMotor
         this.characterData = characterData;
     }
 
+    /// <summary>
+    /// Calcula y aplica la velocidad horizontal según el <see cref="PlayerState"/> activo, preservando la componente vertical (gravedad).
+    /// </summary>
     public void ApplyMovement(PlayerState state)
     {
         Vector3 horizontalVelocity;
@@ -57,12 +81,18 @@ public class PlayerMotor
         );
     }
 
+    /// <summary>
+    /// Alinea instantáneamente la posición XZ del Rigidbody al punto objetivo preservando su altura Y actual.
+    /// </summary>
     public void SnapHorizontalPosition(Vector2 targetXZ)
     {
         Vector3 pos = rigidbody.position;
         rigidbody.position = new Vector3(targetXZ.x, pos.y, targetXZ.y);
     }
 
+    /// <summary>
+    /// Inicia una rotación física suave en el eje Y de <paramref name="deltaDegrees"/> grados durante <paramref name="duration"/> segundos.
+    /// </summary>
     public void BeginTurnRotation(float deltaDegrees, float duration = 0.3f)
     {
         turnStartYaw = rigidbody.rotation.eulerAngles.y;
@@ -72,6 +102,9 @@ public class PlayerMotor
         isRotatingTurn = true;
     }
 
+    /// <summary>
+    /// Avanza un paso físico de la rotación de esquina usando MoveRotation. Devuelve verdadero en el tick en que finaliza.
+    /// </summary>
     public bool StepTurnRotation(float fixedDeltaTime)
     {
         if (!isRotatingTurn)

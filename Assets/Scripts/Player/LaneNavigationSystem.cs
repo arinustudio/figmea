@@ -1,11 +1,22 @@
 using UnityEngine;
 
+/// <summary>
+/// Resultado devuelto al evaluar un giro pendiente en el tick físico actual.
+/// </summary>
 public readonly struct TurnTriggerResult
 {
+    /// <summary>Indica si el jugador alcanzó el punto de intersección y debe iniciar el giro ahora.</summary>
     public bool ShouldStartTurn { get; }
+
+    /// <summary>Coordenada exacta XZ de la intersección a la que debe alinearse el jugador antes de rotar.</summary>
     public Vector2 TargetPositionXZ { get; }
+
+    /// <summary>Ángulo más corto en grados que deben rotar el jugador y la cámara.</summary>
     public float RotationDegrees { get; }
 
+    /// <summary>
+    /// Construye un resultado de evaluación de giro.
+    /// </summary>
     public TurnTriggerResult(bool shouldStartTurn, Vector2 targetPositionXZ, float rotationDegrees)
     {
         ShouldStartTurn = shouldStartTurn;
@@ -13,41 +24,81 @@ public readonly struct TurnTriggerResult
         RotationDegrees = rotationDegrees;
     }
 
+    /// <summary>Resultado vacío que indica que aún no debe ejecutarse ningún giro.</summary>
     public static TurnTriggerResult None => new TurnTriggerResult(false, Vector2.zero, 0f);
 }
 
+/// <summary>
+/// Administra los 5 carriles unificados (ortogonales y diagonales), la proyección de posición y el cálculo/detección de giros en esquinas.
+/// </summary>
 public class LaneNavigationSystem
 {
+    /// <summary>Cantidad total de carriles disponibles en la banqueta.</summary>
     public const int LaneCount = 5;
+
+    /// <summary>Índice mínimo permitido (extremo izquierdo).</summary>
     public const int MinLaneIndex = -2;
+
+    /// <summary>Índice máximo permitido (extremo derecho).</summary>
     public const int MaxLaneIndex = 2;
 
+    /// <summary>Separación lateral en metros entre carriles consecutivos.</summary>
     private readonly float laneSpacing;
+
+    /// <summary>Tolerancia de distancia en metros para considerar alcanzado un punto de giro.</summary>
     private readonly float turnTolerance;
 
+    /// <summary>Puntos de anclaje XZ de los 5 carriles del tramo actual (índice 0..4 corresponde a carril -2..+2).</summary>
     private readonly Vector2[] currentRailAnchors = new Vector2[LaneCount];
+
+    /// <summary>Puntos de anclaje XZ precalculados de los 5 carriles del siguiente tramo tras un giro pendiente.</summary>
     private readonly Vector2[] nextRailAnchors = new Vector2[LaneCount];
+
+    /// <summary>Puntos XZ exactos de intersección entre cada carril actual y su carril correspondiente del siguiente tramo.</summary>
     private readonly Vector2[] nextTurnPoints = new Vector2[LaneCount];
 
+    /// <summary>Eje destino encolado mientras existe un giro pendiente.</summary>
     private RailAxis pendingAxis;
+
+    /// <summary>Indica si hay un giro planificado esperando que el jugador alcance su punto de intersección.</summary>
     private bool hasPendingTurn;
 
+    /// <summary>Distancia firmada hacia el punto de giro registrada en el tick físico anterior.</summary>
     private float previousTurnSignedDistance;
+
+    /// <summary>Posición XZ del jugador registrada en el tick físico anterior durante el seguimiento del giro.</summary>
     private Vector2 previousTurnSamplePosition;
+
+    /// <summary>Índice de arreglo (0..4) del carril muestreado en el tick anterior para detectar cambios de carril en medio de la aproximación.</summary>
     private int previousTurnLaneArrayIndex = -1;
+
+    /// <summary>Indica si ya existe al menos una muestra previa válida para detectar cruces del punto de giro.</summary>
     private bool hasPreviousTurnSample;
+
+    /// <summary>Marca que el punto de giro ya fue cruzado de forma segura dentro del margen permitido de overshoot.</summary>
     private bool turnPointCrossed;
 
+    /// <summary>Eje de avance actualmente activo.</summary>
     public RailAxis CurrentAxis { get; private set; }
+
+    /// <summary>Índice del carril actual en el rango [-2, 2] donde 0 es el carril central.</summary>
     public int LaneIndex { get; private set; }
+
+    /// <summary>Verdadero cuando existe un giro pendiente en evaluación.</summary>
     public bool HasPendingTurn => hasPendingTurn;
 
+    /// <summary>
+    /// Crea el sistema de navegación con el espaciado entre carriles y la tolerancia de giro configurados.
+    /// </summary>
     public LaneNavigationSystem(float laneSpacing, float turnTolerance)
     {
         this.laneSpacing = Mathf.Max(0.01f, laneSpacing);
         this.turnTolerance = Mathf.Max(0.001f, turnTolerance);
     }
 
+    /// <summary>
+    /// Inicializa el eje actual, el carril de partida y construye los 5 anclajes iniciales centrados respecto a la posición de inicio.
+    /// </summary>
     public void Initialize(string initialAxisName, Vector2 startPositionXZ, int initialLaneIndex = 0)
     {
         CurrentAxis = RailAxis.TryParse(initialAxisName, out RailAxis parsed) ? parsed : RailAxis.Default;
@@ -62,6 +113,9 @@ public class LaneNavigationSystem
         ClearPendingTurn();
     }
 
+    /// <summary>
+    /// Valida si el jugador puede cambiar al carril indicado sin salirse de [-2, 2] ni saltar detrás del punto de giro pendiente.
+    /// </summary>
     public bool CanChangeLane(int laneDelta, Vector2 playerPosXZ)
     {
         int targetLane = LaneIndex + laneDelta;
@@ -73,11 +127,17 @@ public class LaneNavigationSystem
         return IsLaneTurnPointAhead(targetLane, playerPosXZ);
     }
 
+    /// <summary>
+    /// Aplica el cambio de índice de carril manteniéndolo acotado dentro de [MinLaneIndex, MaxLaneIndex].
+    /// </summary>
     public void CommitLaneChange(int laneDelta)
     {
         LaneIndex = Mathf.Clamp(LaneIndex + laneDelta, MinLaneIndex, MaxLaneIndex);
     }
 
+    /// <summary>
+    /// Proyecta una posición XZ cualquiera sobre la recta del carril actual para eliminar desviaciones laterales preservando el avance.
+    /// </summary>
     public Vector2 ProjectOntoCurrentLane(Vector2 worldPosXZ)
     {
         Vector2 anchor = currentRailAnchors[LaneIndex + 2];
@@ -86,6 +146,9 @@ public class LaneNavigationSystem
         return anchor + dir * t;
     }
 
+    /// <summary>
+    /// Sobrecarga que parsea un nombre de eje textual e intenta encolar un giro hacia él.
+    /// </summary>
     public bool TryQueueTurn(string candidateAxisName, Vector2 triggerCenterXZ)
     {
         if (hasPendingTurn)
@@ -103,6 +166,10 @@ public class LaneNavigationSystem
         return TryQueueTurn(candidateAxis, triggerCenterXZ);
     }
 
+    /// <summary>
+    /// Encola un giro pendiente hacia <paramref name="candidateAxis"/> calculando los 5 carriles destino y sus 5 puntos de intersección.
+    /// Ignora silenciosamente ejes colineales con el eje actual.
+    /// </summary>
     public bool TryQueueTurn(RailAxis candidateAxis, Vector2 triggerCenterXZ)
     {
         if (hasPendingTurn || candidateAxis.IsCollinearWith(CurrentAxis))
@@ -130,6 +197,9 @@ public class LaneNavigationSystem
         return true;
     }
 
+    /// <summary>
+    /// Evalúa en cada tick físico la distancia firmada al punto de giro del carril actual, controla cruces con overshoot seguro y dispara el giro cuando corresponde.
+    /// </summary>
     public TurnTriggerResult EvaluatePendingTurn(Vector2 playerPosXZ, float maxConfiguredStep, bool canExecuteTurnNow)
     {
         if (!hasPendingTurn)
@@ -230,6 +300,9 @@ public class LaneNavigationSystem
         return new TurnTriggerResult(true, targetXZ, rotationDegrees);
     }
 
+    /// <summary>
+    /// Cancela y limpia por completo cualquier giro pendiente, sus carriles destino y su estado de seguimiento.
+    /// </summary>
     public void ClearPendingTurn()
     {
         hasPendingTurn = false;
@@ -242,6 +315,9 @@ public class LaneNavigationSystem
         ResetTurnPointTracking();
     }
 
+    /// <summary>
+    /// Promueve el eje y los 5 anclajes pendientes como el tramo actual activo y limpia el estado pendiente.
+    /// </summary>
     private void CommitTurnAxis()
     {
         CurrentAxis = pendingAxis;
@@ -252,6 +328,9 @@ public class LaneNavigationSystem
         ClearPendingTurn();
     }
 
+    /// <summary>
+    /// Verifica que el punto de intersección del carril destino siga estando por delante del jugador (dentro de la tolerancia) cuando hay un giro pendiente.
+    /// </summary>
     private bool IsLaneTurnPointAhead(int targetLaneIndex, Vector2 playerPosXZ)
     {
         if (!hasPendingTurn)
@@ -269,6 +348,9 @@ public class LaneNavigationSystem
         return signedDistance >= -turnTolerance;
     }
 
+    /// <summary>
+    /// Genera los 5 puntos de anclaje XZ de un eje dado a partir de su centro y vector perpendicular derecho.
+    /// </summary>
     private bool TryBuildRailsForAxis(RailAxis axis, Vector2 centerXZ, Vector2[] output)
     {
         for (int i = 0; i < LaneCount; i++)
@@ -284,6 +366,9 @@ public class LaneNavigationSystem
         return true;
     }
 
+    /// <summary>
+    /// Calcula las 5 intersecciones entre las rectas de los carriles actuales y las rectas de los carriles del eje candidato.
+    /// </summary>
     private bool TryCalculateTurnPoints(RailAxis candidateAxis)
     {
         Vector2[] calculated = new Vector2[LaneCount];
@@ -305,6 +390,9 @@ public class LaneNavigationSystem
         return true;
     }
 
+    /// <summary>
+    /// Calcula la intersección 2D entre dos rectas definidas por punto y dirección. Devuelve falso si son paralelas o producen valores no finitos.
+    /// </summary>
     private static bool TryGetLineIntersection(Vector2 pointA, Vector2 dirA, Vector2 pointB, Vector2 dirB, out Vector2 intersection)
     {
         float det = dirA.x * dirB.y - dirA.y * dirB.x;
@@ -327,6 +415,9 @@ public class LaneNavigationSystem
         return true;
     }
 
+    /// <summary>
+    /// Reinicia las variables de muestreo frame a frame utilizadas para detectar el cruce del punto de giro.
+    /// </summary>
     private void ResetTurnPointTracking()
     {
         previousTurnSignedDistance = 0f;
@@ -336,6 +427,9 @@ public class LaneNavigationSystem
         turnPointCrossed = false;
     }
 
+    /// <summary>
+    /// Comprueba que ambas componentes de un Vector2 sean números válidos (ni NaN ni infinito).
+    /// </summary>
     private static bool IsFinite(Vector2 v)
     {
         return !float.IsNaN(v.x) && !float.IsNaN(v.y) && !float.IsInfinity(v.x) && !float.IsInfinity(v.y);
