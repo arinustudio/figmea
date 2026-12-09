@@ -20,11 +20,11 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.77115226, g: 0.6622777, b: 0.5645154, a: 1}
+  m_AmbientEquatorColor: {r: 0.7843168, g: 0.6686202, b: 0.6333207, a: 1}
+  m_AmbientGroundColor: {r: 0.29170847, g: 0.25864258, b: 0.22780499, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 0
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
   m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
   m_HaloStrength: 0.5
@@ -737,6 +737,65 @@ MonoBehaviour:
   tilt: 4.5
   rotationSpeed: 3
   targetPan: 0
+--- !u!1 &686900205
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 686900206}
+  - component: {fileID: 686900207}
+  m_Layer: 0
+  m_Name: DayController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &686900206
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686900205}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 11.59121, y: 0.15, z: 128.13747}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &686900207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 686900205}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e627337032848742a7b11552d3d4f0f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DayController
+  dayDurationSeconds: 180
+  currentHour: 9
+  loopDay: 1
+  isPaused: 0
+  timeScale: 1
+  currentTimeFormatted: 09:00
+  dayCount: 1
+  directionalLight: {fileID: 1658889850}
+  lightingPreset: {fileID: 11400000, guid: 8d36e21c7b186884b8ed681b5214d20f, type: 2}
+  assignRenderSettingsSun: 1
+  controlAmbientLighting: 1
+  controlFogColor: 0
+  disableShadowsAtNight: 1
+  shadowCutoffPitch: 2
+  previewInEditMode: 1
 --- !u!1 &1080068585
 GameObject:
   m_ObjectHideFlags: 0
@@ -1719,8 +1778,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.95686275, b: 0.8392157, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 1, g: 0.7932656, b: 0.65686345, a: 1}
+  m_Intensity: 0.9491806
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1782,7 +1841,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1658889849}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.39863536, y: -0.30096564, z: 0.14034258, w: 0.85487634}
+  m_LocalRotation: {x: 0.033353083, y: 0.9203639, z: -0.38122723, w: 0.080521464}
   m_LocalPosition: {x: 0, y: 112, z: -8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -1924,6 +1983,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameMaster
   device: 0
   activeInput: 1
+  minSwipeMillimeters: 6.5
+  fallbackDpi: 250
+  requiredHoldTime: 0.72
   currentInput: 0
   cameraRotation: 0
 --- !u!1 &1866709640
@@ -2300,7 +2362,10 @@ BoxCollider:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
+  - {fileID: 1811182259}
+  - {fileID: 686900206}
   - {fileID: 1080068588}
+  - {fileID: 647853697}
   - {fileID: 1658889851}
   - {fileID: 1992559502}
   - {fileID: 2050543805}
@@ -2313,5 +2378,3 @@ SceneRoots:
   - {fileID: 1081873409}
   - {fileID: 1866709644}
   - {fileID: 1444313849}
-  - {fileID: 1811182259}
-  - {fileID: 647853697}
