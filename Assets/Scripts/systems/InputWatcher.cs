@@ -25,13 +25,16 @@ public class InputWatcher
     private float fallbackDpi;
     private float requiredHoldTime;
 
-    private Vector2 swipeStartPos;
+    private Vector2 touchStartPos;
     private float holdTime;
+    private bool isTouchActive;
+    private bool isHoldingStop;
+    private bool holdCancelledByMove;
 
     /// <summary>
     /// Crea una nueva instancia de <see cref="InputWatcher"/> con parámetros físicos para gestos táctiles.
     /// </summary>
-    public InputWatcher(float minSwipeMillimeters = 6.5f, float fallbackDpi = 250f, float requiredHoldTime = 0.72f)
+    public InputWatcher(float minSwipeMillimeters = 6.5f, float fallbackDpi = 250f, float requiredHoldTime = 0.25f)
     {
         Configure(minSwipeMillimeters, fallbackDpi, requiredHoldTime);
     }
@@ -44,6 +47,14 @@ public class InputWatcher
         this.minSwipeMillimeters = Mathf.Max(1f, minSwipeMillimeters);
         this.fallbackDpi = Mathf.Max(72f, fallbackDpi);
         this.requiredHoldTime = Mathf.Max(0.05f, requiredHoldTime);
+    }
+
+    /// <summary>
+    /// Reinicia el estado interno de seguimiento táctil (útil ante pérdida de foco, pausa o cambios de estado externos).
+    /// </summary>
+    public void Reset()
+    {
+        ResetTouchState();
     }
 
     /// <summary>
@@ -63,7 +74,7 @@ public class InputWatcher
     {
         if (!activeInput)
         {
-            holdTime = 0f;
+            ResetTouchState();
             return PlayerCommand.None;
         }
 
@@ -72,8 +83,10 @@ public class InputWatcher
             case InputDeviceMode.Smartphone:
                 return ReadTouch(deltaTime, GetMinSwipeDistancePixels(Screen.dpi));
             case InputDeviceMode.PC:
+                ResetTouchState();
                 return ReadKeyboard();
             default:
+                ResetTouchState();
                 return PlayerCommand.None;
         }
     }
@@ -110,6 +123,101 @@ public class InputWatcher
         return delta.x > 0f ? PlayerCommand.Right : PlayerCommand.Left;
     }
 
+    /// <summary>
+    /// Evalúa la muestra táctil del frame actual gestionando hold continuo para <see cref="PlayerCommand.Stop"/>,
+    /// tolerancia a micro-movimientos (jitter) y supresión de swipes fantasma al soltar.
+    /// </summary>
+    public PlayerCommand EvaluateTouchFrame(
+        bool isPressed,
+        bool wasPressedThisFrame,
+        bool wasReleasedThisFrame,
+        bool wasCanceled,
+        Vector2 position,
+        float deltaTime,
+        float minDistancePixels)
+    {
+        if (wasCanceled)
+        {
+            ResetTouchState();
+            return PlayerCommand.None;
+        }
+
+        if (wasPressedThisFrame)
+        {
+            touchStartPos = position;
+            holdTime = 0f;
+            isTouchActive = true;
+            isHoldingStop = false;
+            holdCancelledByMove = false;
+
+            if (wasReleasedThisFrame)
+            {
+                ResetTouchState();
+                return PlayerCommand.None;
+            }
+
+            return PlayerCommand.None;
+        }
+
+        if (wasReleasedThisFrame)
+        {
+            if (!isTouchActive)
+            {
+                ResetTouchState();
+                return PlayerCommand.None;
+            }
+
+            bool suppressSwipe = isHoldingStop;
+            Vector2 startPos = touchStartPos;
+            ResetTouchState();
+
+            if (suppressSwipe)
+            {
+                return PlayerCommand.None;
+            }
+
+            return EvaluateSwipe(startPos, position, minDistancePixels);
+        }
+
+        if (!isPressed)
+        {
+            if (isTouchActive)
+            {
+                ResetTouchState();
+            }
+            return PlayerCommand.None;
+        }
+
+        if (!isTouchActive)
+        {
+            return PlayerCommand.None;
+        }
+
+        if (isHoldingStop)
+        {
+            return PlayerCommand.Stop;
+        }
+
+        if (!holdCancelledByMove)
+        {
+            if (Vector2.Distance(position, touchStartPos) >= minDistancePixels)
+            {
+                holdCancelledByMove = true;
+                holdTime = 0f;
+                return PlayerCommand.None;
+            }
+
+            holdTime += Mathf.Max(0f, deltaTime);
+            if (holdTime >= requiredHoldTime)
+            {
+                isHoldingStop = true;
+                return PlayerCommand.Stop;
+            }
+        }
+
+        return PlayerCommand.None;
+    }
+
     private PlayerCommand ReadKeyboard()
     {
         Keyboard keyboard = Keyboard.current;
@@ -132,41 +240,35 @@ public class InputWatcher
         Touchscreen touchscreen = Touchscreen.current;
         if (touchscreen == null)
         {
+            ResetTouchState();
             return PlayerCommand.None;
         }
 
         var touch = touchscreen.primaryTouch;
         var phase = touch.phase.ReadValue();
+        bool wasCanceled = phase == UnityEngine.InputSystem.TouchPhase.Canceled;
+        bool isPressed = touch.press.isPressed;
+        bool wasPressedThisFrame = touch.press.wasPressedThisFrame;
+        bool wasReleasedThisFrame = touch.press.wasReleasedThisFrame;
+        Vector2 position = touch.position.ReadValue();
 
-        if (phase == UnityEngine.InputSystem.TouchPhase.Canceled)
-        {
-            holdTime = 0f;
-            return PlayerCommand.None;
-        }
+        return EvaluateTouchFrame(
+            isPressed,
+            wasPressedThisFrame,
+            wasReleasedThisFrame,
+            wasCanceled,
+            position,
+            deltaTime,
+            minDistancePixels
+        );
+    }
 
-        switch (phase)
-        {
-            case UnityEngine.InputSystem.TouchPhase.Began:
-                swipeStartPos = touch.position.ReadValue();
-                holdTime = 0f;
-                return PlayerCommand.None;
-
-            case UnityEngine.InputSystem.TouchPhase.Stationary:
-                holdTime += deltaTime;
-                if (holdTime >= requiredHoldTime)
-                {
-                    holdTime = 0f;
-                    return PlayerCommand.Stop;
-                }
-                return PlayerCommand.None;
-
-            case UnityEngine.InputSystem.TouchPhase.Ended:
-                Vector2 swipeEndPos = touch.position.ReadValue();
-                holdTime = 0f;
-                return EvaluateSwipe(swipeStartPos, swipeEndPos, minDistancePixels);
-
-            default:
-                return PlayerCommand.None;
-        }
+    private void ResetTouchState()
+    {
+        touchStartPos = Vector2.zero;
+        holdTime = 0f;
+        isTouchActive = false;
+        isHoldingStop = false;
+        holdCancelledByMove = false;
     }
 }

@@ -3,6 +3,7 @@ using UnityEngine;
 /// <summary>
 /// Singleton coordinador de entrada global y eventos de rotación de cámara en la escena.
 /// </summary>
+[DefaultExecutionOrder(-100)]
 public class GameMaster : MonoBehaviour
 {
     /// <summary>Instancia global activa de GameMaster.</summary>
@@ -21,8 +22,8 @@ public class GameMaster : MonoBehaviour
     /// <summary>DPI de respaldo cuando Screen.dpi devuelve 0 (ej. Editor o dispositivos sin reporte).</summary>
     [SerializeField, Min(72f)] private float fallbackDpi = 250f;
 
-    /// <summary>Tiempo en segundos de pulsación estacionaria requerido para emitir el comando Stop en táctil.</summary>
-    [SerializeField, Min(0.05f)] private float requiredHoldTime = 0.72f;
+    /// <summary>Tiempo en segundos de pulsación sostenida requerido para emitir el comando Stop continuo en táctil.</summary>
+    [SerializeField, Min(0.05f)] private float requiredHoldTime = 0.25f;
 
     [Header("Runtime State")]
     /// <summary>Comando de entrada detectado en el frame actual.</summary>
@@ -51,6 +52,24 @@ public class GameMaster : MonoBehaviour
     private void OnValidate()
     {
         inputWatcher?.Configure(minSwipeMillimeters, fallbackDpi, requiredHoldTime);
+    }
+
+    private void OnApplicationFocus(bool hasFocus)
+    {
+        if (!hasFocus)
+        {
+            inputWatcher?.Reset();
+            currentInput = PlayerCommand.None;
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus)
+        {
+            inputWatcher?.Reset();
+            currentInput = PlayerCommand.None;
+        }
     }
 
     private void Update()
