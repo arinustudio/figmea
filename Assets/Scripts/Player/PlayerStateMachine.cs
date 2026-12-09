@@ -76,22 +76,6 @@ public class PlayerStateMachine
     }
 
     /// <summary>
-    /// Convierte el texto de entrada de GameMaster ("run", "left", "right", "slide", "stop") a un <see cref="PlayerCommand"/>.
-    /// </summary>
-    public static PlayerCommand ParseCommand(string rawInput)
-    {
-        switch (rawInput)
-        {
-            case "run": return PlayerCommand.Run;
-            case "left": return PlayerCommand.Left;
-            case "right": return PlayerCommand.Right;
-            case "slide": return PlayerCommand.Slide;
-            case "stop": return PlayerCommand.Stop;
-            default: return PlayerCommand.None;
-        }
-    }
-
-    /// <summary>
     /// Actualiza el temporizador activo y evalúa transiciones de estado en función del comando recibido.
     /// </summary>
     public void Tick(float deltaTime, PlayerCommand command, Func<int, bool> canChangeLane, Action<int> onLaneChangeCommitted)

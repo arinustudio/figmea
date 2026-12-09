@@ -1,138 +1,172 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class InputWatcher : MonoBehaviour
+/// <summary>
+/// Modo de dispositivo de entrada soportado por el juego.
+/// </summary>
+public enum InputDeviceMode
 {
-    public string device = "pc";
-    public bool active = true;
-    protected string currentInput = "";
+    /// <summary>Entrada mediante teclado en PC.</summary>
+    PC = 0,
+    /// <summary>Entrada táctil mediante gestos swipe y pulsación prolongada en smartphone.</summary>
+    Smartphone = 1
+}
 
-    private PlayerInput playerInput;
+/// <summary>
+/// Lector de entradas puro (sin MonoBehaviour) que traduce eventos de teclado y pantalla táctil a <see cref="PlayerCommand"/>.
+/// Normaliza la distancia mínima de swipe usando milímetros físicos y <see cref="Screen.dpi"/>.
+/// </summary>
+public class InputWatcher
+{
+    private const float MillimetersPerInch = 25.4f;
+    private const float MinSwipePixelsFloor = 10f;
 
-    protected Vector2 swipeStartPos;
-    protected float minSwipeDistance = 63.0f;
-    private float holdTime = 0f;
-    private const float requiredHoldTime = 0.72f;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Awake()
+    private float minSwipeMillimeters;
+    private float fallbackDpi;
+    private float requiredHoldTime;
+
+    private Vector2 swipeStartPos;
+    private float holdTime;
+
+    /// <summary>
+    /// Crea una nueva instancia de <see cref="InputWatcher"/> con parámetros físicos para gestos táctiles.
+    /// </summary>
+    public InputWatcher(float minSwipeMillimeters = 6.5f, float fallbackDpi = 250f, float requiredHoldTime = 0.72f)
     {
-        playerInput = GetComponent<PlayerInput>();
+        Configure(minSwipeMillimeters, fallbackDpi, requiredHoldTime);
     }
 
-    // Update is called once per frame
-    void Update()
+    /// <summary>
+    /// Actualiza los parámetros de sensibilidad táctil en tiempo de ejecución o validación del Inspector.
+    /// </summary>
+    public void Configure(float minSwipeMillimeters, float fallbackDpi, float requiredHoldTime)
     {
-        watchInput();
+        this.minSwipeMillimeters = Mathf.Max(1f, minSwipeMillimeters);
+        this.fallbackDpi = Mathf.Max(72f, fallbackDpi);
+        this.requiredHoldTime = Mathf.Max(0.05f, requiredHoldTime);
     }
 
-    protected virtual void watchInput()
+    /// <summary>
+    /// Convierte el umbral configurado en milímetros a píxeles según el DPI real de la pantalla (o el fallback si <paramref name="screenDpi"/> es 0).
+    /// </summary>
+    public float GetMinSwipeDistancePixels(float screenDpi)
     {
-        if (!active) return;
+        float effectiveDpi = screenDpi > 0f ? screenDpi : fallbackDpi;
+        float pixels = (minSwipeMillimeters / MillimetersPerInch) * effectiveDpi;
+        return Mathf.Max(MinSwipePixelsFloor, pixels);
+    }
 
-        if(device == "smartphone")
+    /// <summary>
+    /// Lee la entrada del frame actual según el dispositivo configurado y devuelve el <see cref="PlayerCommand"/> resultante.
+    /// </summary>
+    public PlayerCommand ReadInput(InputDeviceMode device, bool activeInput, float deltaTime)
+    {
+        if (!activeInput)
         {
-            if (Touchscreen.current != null && Touchscreen.current.primaryTouch.phase.ReadValue() != UnityEngine.InputSystem.TouchPhase.Canceled)
+            holdTime = 0f;
+            return PlayerCommand.None;
+        }
+
+        switch (device)
+        {
+            case InputDeviceMode.Smartphone:
+                return ReadTouch(deltaTime, GetMinSwipeDistancePixels(Screen.dpi));
+            case InputDeviceMode.PC:
+                return ReadKeyboard();
+            default:
+                return PlayerCommand.None;
+        }
+    }
+
+    /// <summary>
+    /// Evalúa un gesto swipe entre dos posiciones en pantalla y determina el comando direccional correspondiente.
+    /// </summary>
+    public PlayerCommand EvaluateSwipe(Vector2 swipeStart, Vector2 swipeEnd, float minDistancePixels)
+    {
+        Vector2 delta = swipeEnd - swipeStart;
+        if (delta.magnitude < minDistancePixels)
+        {
+            return PlayerCommand.None;
+        }
+
+        float absX = Mathf.Abs(delta.x);
+        float absY = Mathf.Abs(delta.y);
+
+        if (absY >= absX)
+        {
+            if (absY < minDistancePixels)
             {
-                currentInput = watchTouch();
+                return PlayerCommand.None;
             }
+
+            return delta.y > 0f ? PlayerCommand.Run : PlayerCommand.Slide;
         }
-        else if(device == "pc")
+
+        if (absX < minDistancePixels)
         {
-            currentInput = watchKey();
+            return PlayerCommand.None;
         }
-        
+
+        return delta.x > 0f ? PlayerCommand.Right : PlayerCommand.Left;
     }
 
-    protected string watchKey()
+    private PlayerCommand ReadKeyboard()
     {
-        if (Keyboard.current.upArrowKey.wasPressedThisFrame) return "run";
-        if (Keyboard.current.downArrowKey.wasPressedThisFrame) return "slide";
-        if (Keyboard.current.rightArrowKey.wasPressedThisFrame) return "right";
-        if (Keyboard.current.leftArrowKey.wasPressedThisFrame) return "left";
-        if (Keyboard.current.spaceKey.isPressed) return "stop";
-        return "";
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null)
+        {
+            return PlayerCommand.None;
+        }
+
+        if (keyboard.upArrowKey.wasPressedThisFrame) return PlayerCommand.Run;
+        if (keyboard.downArrowKey.wasPressedThisFrame) return PlayerCommand.Slide;
+        if (keyboard.rightArrowKey.wasPressedThisFrame) return PlayerCommand.Right;
+        if (keyboard.leftArrowKey.wasPressedThisFrame) return PlayerCommand.Left;
+        if (keyboard.spaceKey.isPressed) return PlayerCommand.Stop;
+
+        return PlayerCommand.None;
     }
 
-    protected string watchTouch()
+    private PlayerCommand ReadTouch(float deltaTime, float minDistancePixels)
     {
-        var touch = Touchscreen.current.primaryTouch;
+        Touchscreen touchscreen = Touchscreen.current;
+        if (touchscreen == null)
+        {
+            return PlayerCommand.None;
+        }
+
+        var touch = touchscreen.primaryTouch;
         var phase = touch.phase.ReadValue();
 
-        var tipo = "";
+        if (phase == UnityEngine.InputSystem.TouchPhase.Canceled)
+        {
+            holdTime = 0f;
+            return PlayerCommand.None;
+        }
 
         switch (phase)
         {
             case UnityEngine.InputSystem.TouchPhase.Began:
                 swipeStartPos = touch.position.ReadValue();
-                holdTime = 0f;  // Reset hold
-                break;
+                holdTime = 0f;
+                return PlayerCommand.None;
+
             case UnityEngine.InputSystem.TouchPhase.Stationary:
-                holdTime += Time.deltaTime;
+                holdTime += deltaTime;
                 if (holdTime >= requiredHoldTime)
                 {
-                    holdTime = 0f;  // Reset para evitar repeats
-                    return "stop";
+                    holdTime = 0f;
+                    return PlayerCommand.Stop;
                 }
-                break;
+                return PlayerCommand.None;
+
             case UnityEngine.InputSystem.TouchPhase.Ended:
                 Vector2 swipeEndPos = touch.position.ReadValue();
-                tipo = getSwipeType(swipeStartPos, swipeEndPos, minSwipeDistance);
-                break;
+                holdTime = 0f;
+                return EvaluateSwipe(swipeStartPos, swipeEndPos, minDistancePixels);
+
+            default:
+                return PlayerCommand.None;
         }
-
-        return tipo;
-    }
-
-    protected string getSwipeType(Vector2 swipeStart, Vector2 swipeEnd, float minDistance)
-    {
-        Vector2 delta = swipeEnd - swipeStart;
-        float swipeDistance = delta.magnitude;
-
-        if (swipeDistance >= minDistance)
-        {
-            if (delta.y > 0 && validSwipe(swipeStart, swipeEnd, minDistance, true, "y"))
-            {
-                return "run";
-            }
-            else if (delta.y < 0 && validSwipe(swipeStart, swipeEnd, minDistance, false, "y"))
-            {
-                return "slide";
-            }
-            else if (delta.x > 0 && validSwipe(swipeStart, swipeEnd, minDistance, true, "x"))
-            {
-                return "right";
-            }
-            else if (delta.x < 0 && validSwipe(swipeStart, swipeEnd, minDistance, false, "x"))
-            {
-                return "left";
-            }
-        }
-
-        return "";
-    }
-
-    protected bool validSwipe(Vector2 start, Vector2 end, float validDistance, bool superior, string coord)
-    {
-        float a = coord == "x" ? start.x : start.y;
-        float b = coord == "x" ? end.x : end.y;
-        float distance = superior ? (b - a) : (a - b);
-
-        if (distance < validDistance)
-        {
-            return false;
-        }
-
-        if (coord == "y")
-        {
-            float right = end.x - start.x;
-            float left = start.x - end.x;
-
-            if (right > distance || left > distance)
-            {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

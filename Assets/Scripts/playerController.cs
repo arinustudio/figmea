@@ -29,8 +29,8 @@ public class playerController : MonoBehaviour
     [SerializeField, Min(0.01f)] private float turnRotationDuration = 0.3f;
 
     [Header("Runtime Debug (Read-Only)")]
-    /// <summary>Último comando textual leído desde GameMaster (solo referencia de depuración).</summary>
-    public string currentInput = "";
+    /// <summary>Último comando leído desde GameMaster (solo referencia de depuración).</summary>
+    public PlayerCommand currentInput = PlayerCommand.None;
 
     /// <summary>Módulo encargado de ejes, carriles e intersecciones de esquinas.</summary>
     private LaneNavigationSystem navigation;
@@ -102,12 +102,11 @@ public class playerController : MonoBehaviour
         }
 
         currentInput = GameMaster.Instance.currentInput;
-        PlayerCommand command = PlayerStateMachine.ParseCommand(currentInput);
         Vector2 posXZ = new Vector2(transform.position.x, transform.position.z);
 
         stateMachine.Tick(
             Time.deltaTime,
-            command,
+            currentInput,
             laneDelta => navigation.CanChangeLane(laneDelta, posXZ),
             laneDelta => navigation.CommitLaneChange(laneDelta)
         );
