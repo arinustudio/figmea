@@ -2378,7 +2378,7 @@ MonoBehaviour:
   laneCount: 2
   gizmoLaneSpacing: 2
   turnTriggerCollider: {fileID: 663883636}
-  autoConfigureTrigger: 1
+  autoConfigureTrigger: 0
   anticipationDistance: 8
   triggerHeight: 3
   requireDecisionStop: 0
@@ -2413,7 +2413,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 10, z: 1.3636364}
+  m_Size: {x: 3, y: 10, z: 1.3636364}
   m_Center: {x: 0, y: 5, z: -0.18181817}
 --- !u!65 &663883637
 BoxCollider:
@@ -3808,8 +3808,8 @@ MonoBehaviour:
   decisionStopPoint: {fileID: 0}
   branchActivationDistance: 8
   leftBranch:
-    targetSidewalk: {fileID: 1848113262}
-    laneMap: 000000000100000001000000i
+    targetSidewalk: {fileID: 1735424598}
+    laneMap: 0000000001000000i
   straightBranch:
     targetSidewalk: {fileID: 0}
     laneMap: 
@@ -5150,7 +5150,7 @@ MonoBehaviour:
   laneCount: 2
   gizmoLaneSpacing: 2
   turnTriggerCollider: {fileID: 1735424599}
-  autoConfigureTrigger: 1
+  autoConfigureTrigger: 0
   anticipationDistance: 8
   triggerHeight: 3
   requireDecisionStop: 0
@@ -5185,7 +5185,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 10, z: 1.3478261}
+  m_Size: {x: 2, y: 10, z: 1.3478261}
   m_Center: {x: 0, y: 5, z: -0.17391305}
 --- !u!65 &1735424600
 BoxCollider:
@@ -5387,8 +5387,8 @@ MonoBehaviour:
     targetSidewalk: {fileID: 0}
     laneMap: 
   rightBranch:
-    targetSidewalk: {fileID: 2120343916}
-    laneMap: 0100000002000000i
+    targetSidewalk: {fileID: 663883635}
+    laneMap: 0000000001000000i
 --- !u!65 &1767529475
 BoxCollider:
   m_ObjectHideFlags: 0
