@@ -132,7 +132,10 @@ public class playerController : MonoBehaviour
             Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
             float maxSpeed = Mathf.Max(
                 player_data.regularSpeed,
-                player_data.boostedSpeed * Mathf.Max(1f, stateMachine.CurrentActionMultiplier)
+                Mathf.Max(
+                    player_data.ActiveBoostSpeed,
+                    player_data.boostedSpeed * Mathf.Max(1f, stateMachine.CurrentActionMultiplier)
+                )
             );
             float maxStep = maxSpeed * Time.fixedDeltaTime;
             TurnTriggerResult turnResult = navigation.EvaluatePendingTurn(posXZ, maxStep, stateMachine.CanExecuteTurn);

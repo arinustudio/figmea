@@ -13,8 +13,14 @@ public class CharacterData : ScriptableObject
     public float slideDuration;
 
     [Header("Boosted Chaining & Braking")]
+    public bool enableBoostActionChaining = true;
+    public float chainedBoostSpeed = 12f;
+    public float chainedBoostDuration = 2f;
     public float boostActionBaseMultiplier = 2f;
     public float lateralChainStep = 1f;
     public float slideChainMaxMultiplier = 3f;
     public float boostedBrakeDuration = 0.5f;
+
+    public float ActiveBoostSpeed => enableBoostActionChaining ? chainedBoostSpeed : boostedSpeed;
+    public float ActiveBoostDuration => enableBoostActionChaining ? chainedBoostDuration : boostDuration;
 }

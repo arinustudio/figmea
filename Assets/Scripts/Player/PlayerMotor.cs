@@ -56,7 +56,7 @@ public class PlayerMotor
                 break;
 
             case PlayerState.Boosted:
-                horizontalVelocity = rootTransform.forward * characterData.boostedSpeed;
+                horizontalVelocity = rootTransform.forward * characterData.ActiveBoostSpeed;
                 break;
 
             case PlayerState.Sliding:
@@ -72,7 +72,7 @@ public class PlayerMotor
                 break;
 
             case PlayerState.Braking:
-                horizontalVelocity = rootTransform.forward * Mathf.Lerp(characterData.boostedSpeed, 0f, Mathf.Clamp01(brakingProgress));
+                horizontalVelocity = rootTransform.forward * Mathf.Lerp(characterData.ActiveBoostSpeed, 0f, Mathf.Clamp01(brakingProgress));
                 break;
 
             case PlayerState.Running:

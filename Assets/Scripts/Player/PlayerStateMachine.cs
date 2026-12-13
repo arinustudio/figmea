@@ -159,6 +159,11 @@ public class PlayerStateMachine
                 return;
             }
 
+            if (!data.enableBoostActionChaining)
+            {
+                return;
+            }
+
             switch (command)
             {
                 case PlayerCommand.Left:
@@ -218,7 +223,7 @@ public class PlayerStateMachine
                 ResetChains();
                 CurrentActionMultiplier = 1f;
                 CurrentActionDuration = 0f;
-                boostTimer = Mathf.Max(MinActionDuration, data.boostDuration);
+                boostTimer = Mathf.Max(MinActionDuration, data.ActiveBoostDuration);
                 TransitionTo(PlayerState.Boosted);
                 break;
 

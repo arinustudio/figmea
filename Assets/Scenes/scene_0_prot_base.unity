@@ -20,9 +20,9 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.77115226, g: 0.6622777, b: 0.5645154, a: 1}
-  m_AmbientEquatorColor: {r: 0.7843168, g: 0.6686202, b: 0.6333207, a: 1}
-  m_AmbientGroundColor: {r: 0.29170847, g: 0.25864258, b: 0.22780499, a: 1}
+  m_AmbientSkyColor: {r: 0.58908796, g: 0.6887315, b: 0.74502355, a: 1}
+  m_AmbientEquatorColor: {r: 0.73987305, g: 0.77450097, b: 0.8176316, a: 1}
+  m_AmbientGroundColor: {r: 0.33775622, g: 0.30320495, b: 0.2693965, a: 1}
   m_AmbientIntensity: 1
   m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
@@ -358,13 +358,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 532711084}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.38268343, z: 0, w: 0.92387956}
-  m_LocalPosition: {x: 16.92, y: 0, z: 136.44}
+  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
+  m_LocalPosition: {x: 19.99, y: 0, z: 128.94}
   m_LocalScale: {x: 12, y: 0.3, z: 50}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 45, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
 --- !u!65 &532711089
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -398,7 +398,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::banquetaData
-  axis: x+z+
+  axis: x+
   allowBothDirections: 1
   turnTriggerCollider: {fileID: 532711091}
   autoConfigureTrigger: 1
@@ -423,7 +423,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 10, z: 1.36}
+  m_Size: {x: 1, y: 10, z: 1.3599999}
   m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &605720284
 GameObject:
@@ -782,11 +782,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DayController
   dayDurationSeconds: 180
-  currentHour: 9
+  currentHour: 11
   loopDay: 1
   isPaused: 0
   timeScale: 1
-  currentTimeFormatted: 09:00
+  currentTimeFormatted: 11:00
   dayCount: 1
   directionalLight: {fileID: 1658889850}
   lightingPreset: {fileID: 11400000, guid: 8d36e21c7b186884b8ed681b5214d20f, type: 2}
@@ -1704,13 +1704,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1615824691}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0.7071068, z: 0, w: 0.7071068}
-  m_LocalPosition: {x: 55.36, y: 0, z: 152.36}
+  m_LocalRotation: {x: 0, y: 0.38268343, z: 0, w: 0.92387956}
+  m_LocalPosition: {x: 58.541985, y: 0, z: 144.93538}
   m_LocalScale: {x: 12, y: 0.3, z: 50}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 45, z: 0}
 --- !u!114 &1615824696
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1723,7 +1723,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f32ec4c0dc2306b43b3f0035f562bb22, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::banquetaData
-  axis: x+
+  axis: x+z+
   allowBothDirections: 1
   turnTriggerCollider: {fileID: 1615824697}
   autoConfigureTrigger: 1
@@ -1748,7 +1748,7 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 10, z: 1.3599999}
+  m_Size: {x: 1, y: 10, z: 1.36}
   m_Center: {x: 0, y: 5, z: 0}
 --- !u!1 &1658889849
 GameObject:
@@ -1778,8 +1778,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 0.7932656, b: 0.65686345, a: 1}
-  m_Intensity: 0.9491806
+  m_Color: {r: 1, g: 0.9310801, b: 0.88560724, a: 1}
+  m_Intensity: 1.2029885
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -1841,7 +1841,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1658889849}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.033353083, y: 0.9203639, z: -0.38122723, w: 0.080521464}
+  m_LocalRotation: {x: 0.053057093, y: 0.7903344, z: -0.6064449, w: 0.069145344}
   m_LocalPosition: {x: 0, y: 112, z: -8}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0

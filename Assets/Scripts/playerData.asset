@@ -18,6 +18,9 @@ MonoBehaviour:
   boostDuration: 1
   movementDuration: 0.25
   slideDuration: 1
+  enableBoostActionChaining: 0
+  chainedBoostSpeed: 12
+  chainedBoostDuration: 2
   boostActionBaseMultiplier: 1.5
   lateralChainStep: 1
   slideChainMaxMultiplier: 3
