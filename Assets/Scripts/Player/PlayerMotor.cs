@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Encapsula la física de movimiento horizontal, el alineado a carril y la rotación física de giros en esquinas.
+/// Encapsula la física de movimiento horizontal, el alineado a carril, la alineación suave de embudos y la rotación física de giros en esquinas.
 /// </summary>
 public class PlayerMotor
 {
@@ -29,8 +29,35 @@ public class PlayerMotor
     /// <summary>Duración total configurada para completar la rotación de esquina.</summary>
     private float turnDuration;
 
+    /// <summary>Indica si hay una transición suave de alineación de carril en curso (embudo / cambio de ancho).</summary>
+    private bool isAligningLane;
+
+    /// <summary>Posición XZ inicial de la alineación.</summary>
+    private Vector2 alignStartXZ;
+
+    /// <summary>Posición XZ destino de la alineación.</summary>
+    private Vector2 alignTargetXZ;
+
+    /// <summary>Ángulo Y inicial al comenzar la alineación.</summary>
+    private float alignStartYaw;
+
+    /// <summary>Ángulo Y intermedio apuntando hacia el destino durante la alineación.</summary>
+    private float alignTravelYaw;
+
+    /// <summary>Ángulo Y final alineado con el eje de la banqueta destino.</summary>
+    private float alignFinalYaw;
+
+    /// <summary>Tiempo acumulado durante la alineación.</summary>
+    private float alignElapsed;
+
+    /// <summary>Duración total de la alineación.</summary>
+    private float alignDuration;
+
     /// <summary>Verdadero mientras el motor está ejecutando la rotación física de una esquina.</summary>
     public bool IsRotatingTurn => isRotatingTurn;
+
+    /// <summary>Verdadero mientras el motor está ejecutando una alineación suave hacia un carril destino.</summary>
+    public bool IsAligningLane => isAligningLane;
 
     /// <summary>
     /// Inicializa el motor físico con las referencias al cuerpo rígido, transform raíz y datos del personaje.
@@ -52,6 +79,8 @@ public class PlayerMotor
         {
             case PlayerState.Stopped:
             case PlayerState.Turning:
+            case PlayerState.AligningLane:
+            case PlayerState.WaitingDecision:
                 horizontalVelocity = Vector3.zero;
                 break;
 
@@ -129,6 +158,64 @@ public class PlayerMotor
         {
             rigidbody.MoveRotation(Quaternion.Euler(currentEuler.x, turnTargetYaw, currentEuler.z));
             isRotatingTurn = false;
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Inicia una alineación suave (girando hacia el destino y avanzando) hasta un carril de entrada destino, terminando orientado al eje final.
+    /// </summary>
+    public void BeginLaneAlignment(Vector2 targetXZ, float deltaYawToFinalAxis, float moveSpeed, float minDuration = 0.2f)
+    {
+        alignStartXZ = new Vector2(rigidbody.position.x, rigidbody.position.z);
+        alignTargetXZ = targetXZ;
+        alignStartYaw = rigidbody.rotation.eulerAngles.y;
+        alignFinalYaw = alignStartYaw + deltaYawToFinalAxis;
+
+        Vector2 diff = alignTargetXZ - alignStartXZ;
+        float distance = diff.magnitude;
+        alignTravelYaw = distance > 0.05f
+            ? Mathf.Atan2(diff.x, diff.y) * Mathf.Rad2Deg
+            : alignFinalYaw;
+
+        float effectiveSpeed = Mathf.Max(0.5f, moveSpeed);
+        alignDuration = Mathf.Max(minDuration, distance / effectiveSpeed);
+        alignElapsed = 0f;
+        isAligningLane = true;
+    }
+
+    /// <summary>
+    /// Avanza un paso físico de la alineación suave de carril. Devuelve verdadero en el tick en que finaliza.
+    /// </summary>
+    public bool StepLaneAlignment(float fixedDeltaTime)
+    {
+        if (!isAligningLane)
+        {
+            return false;
+        }
+
+        alignElapsed += fixedDeltaTime;
+        float t = Mathf.Clamp01(alignElapsed / alignDuration);
+        float smoothT = t * t * (3f - 2f * t);
+
+        Vector2 pos2D = Vector2.Lerp(alignStartXZ, alignTargetXZ, smoothT);
+        Vector3 currentPos = rigidbody.position;
+        rigidbody.MovePosition(new Vector3(pos2D.x, currentPos.y, pos2D.y));
+
+        float yaw = t < 0.5f
+            ? Mathf.LerpAngle(alignStartYaw, alignTravelYaw, t * 2f)
+            : Mathf.LerpAngle(alignTravelYaw, alignFinalYaw, (t - 0.5f) * 2f);
+
+        Vector3 currentEuler = rigidbody.rotation.eulerAngles;
+        rigidbody.MoveRotation(Quaternion.Euler(currentEuler.x, yaw, currentEuler.z));
+
+        if (alignElapsed >= alignDuration)
+        {
+            rigidbody.position = new Vector3(alignTargetXZ.x, currentPos.y, alignTargetXZ.y);
+            rigidbody.MoveRotation(Quaternion.Euler(currentEuler.x, alignFinalYaw, currentEuler.z));
+            isAligningLane = false;
             return true;
         }
 

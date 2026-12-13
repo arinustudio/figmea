@@ -18,6 +18,9 @@ public class PlayerVisualController
     /// <summary>Duraciones cacheadas de los clips de animación por nombre.</summary>
     private readonly Dictionary<string, float> clipLengths = new Dictionary<string, float>(4);
 
+    /// <summary>Indica si el Animator cuenta con el parámetro opcional "waitingDecision".</summary>
+    private readonly bool hasWaitingDecisionParam;
+
     /// <summary>
     /// Crea el controlador visual cacheando las duraciones de los clips relevantes del Animator.
     /// </summary>
@@ -31,6 +34,7 @@ public class PlayerVisualController
             Debug.LogWarning("PlayerVisualController: visualRoot no está asignado. La rotación visual del slide no se aplicará.");
         }
 
+        hasWaitingDecisionParam = HasBoolParameter(animator, "waitingDecision");
         CacheClipLengths();
     }
 
@@ -46,9 +50,14 @@ public class PlayerVisualController
             animator.SetBool("right", state == PlayerState.MovingRight);
             animator.SetBool("sliding", state == PlayerState.Sliding);
             animator.SetBool("braking", state == PlayerState.Braking);
-            animator.SetBool("stopped", state == PlayerState.Stopped);
+            animator.SetBool("stopped", state == PlayerState.Stopped || state == PlayerState.WaitingDecision);
             animator.SetBool("turnLeft", state == PlayerState.Turning && turnDirection < 0);
             animator.SetBool("turnRight", state == PlayerState.Turning && turnDirection > 0);
+
+            if (hasWaitingDecisionParam)
+            {
+                animator.SetBool("waitingDecision", state == PlayerState.WaitingDecision);
+            }
 
             switch (state)
             {
@@ -93,6 +102,25 @@ public class PlayerVisualController
                 ? SlideLocalRotation
                 : Quaternion.identity;
         }
+    }
+
+    private static bool HasBoolParameter(Animator targetAnimator, string paramName)
+    {
+        if (targetAnimator == null || targetAnimator.runtimeAnimatorController == null)
+        {
+            return false;
+        }
+
+        AnimatorControllerParameter[] parameters = targetAnimator.parameters;
+        for (int i = 0; i < parameters.Length; i++)
+        {
+            if (parameters[i].type == AnimatorControllerParameterType.Bool && parameters[i].name == paramName)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void CacheClipLengths()

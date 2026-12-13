@@ -21,7 +21,11 @@ public enum PlayerState
     /// <summary>Detenido temporalmente mientras se mantiene el comando de alto.</summary>
     Stopped,
     /// <summary>Ejecutando un giro en esquina (bloquea inputs y movimiento hasta finalizar).</summary>
-    Turning
+    Turning,
+    /// <summary>Alineando suavemente hacia un carril destino en un embudo o cambio de ancho (bloquea inputs hasta finalizar).</summary>
+    AligningLane,
+    /// <summary>Detenido en un punto de decisión (DeadEnd, banqueta cuadrada o desvío opcional) esperando elección del jugador; el reloj sigue corriendo.</summary>
+    WaitingDecision
 }
 
 /// <summary>
@@ -31,11 +35,11 @@ public enum PlayerCommand
 {
     /// <summary>Sin comando activo en el frame actual.</summary>
     None,
-    /// <summary>Activa el estado Boosted.</summary>
+    /// <summary>Activa el estado Boosted (o continuar recto en WaitingDecision).</summary>
     Run,
-    /// <summary>Solicita cambio al carril izquierdo.</summary>
+    /// <summary>Solicita cambio al carril izquierdo (o elegir rama izquierda en WaitingDecision).</summary>
     Left,
-    /// <summary>Solicita cambio al carril derecho.</summary>
+    /// <summary>Solicita cambio al carril derecho (o elegir rama derecha en WaitingDecision).</summary>
     Right,
     /// <summary>Activa el estado Sliding.</summary>
     Slide,
@@ -44,7 +48,31 @@ public enum PlayerCommand
 }
 
 /// <summary>
-/// Máquina de estados finita del jugador que controla temporizadores de boost y acción, encadenamiento de acciones, frenado y giros.
+/// Opciones de dirección permitidas mientras el jugador está en <see cref="PlayerState.WaitingDecision"/>.
+/// </summary>
+public readonly struct DecisionOptions
+{
+    /// <summary>Permite elegir Left.</summary>
+    public bool AllowLeft { get; }
+
+    /// <summary>Permite elegir Right.</summary>
+    public bool AllowRight { get; }
+
+    /// <summary>Permite elegir Run (seguir recto).</summary>
+    public bool AllowStraight { get; }
+
+    public DecisionOptions(bool allowLeft, bool allowRight, bool allowStraight)
+    {
+        AllowLeft = allowLeft;
+        AllowRight = allowRight;
+        AllowStraight = allowStraight;
+    }
+
+    public static DecisionOptions None => new DecisionOptions(false, false, false);
+}
+
+/// <summary>
+/// Máquina de estados finita del jugador que controla temporizadores de boost y acción, encadenamiento de acciones, frenado, giros, alineaciones y decisiones de cruce.
 /// </summary>
 public class PlayerStateMachine
 {
@@ -65,6 +93,9 @@ public class PlayerStateMachine
     /// <summary>Cantidad de deslizamientos consecutivos encadenados durante el boost.</summary>
     private int slideChainCount;
 
+    /// <summary>Opciones válidas activas durante <see cref="PlayerState.WaitingDecision"/>.</summary>
+    private DecisionOptions activeDecisionOptions;
+
     /// <summary>Estado actualmente activo del jugador.</summary>
     public PlayerState CurrentState { get; private set; } = PlayerState.Running;
 
@@ -76,6 +107,12 @@ public class PlayerStateMachine
 
     /// <summary>Indica si el boost sigue activo.</summary>
     public bool IsBoostActive => boostTimer > 0f;
+
+    /// <summary>Indica si el jugador está actualmente en Boosted o Sliding (usado para detectar tropiezo en DeadEnd).</summary>
+    public bool IsBoostOrSlideActive =>
+        CurrentState == PlayerState.Boosted ||
+        CurrentState == PlayerState.Sliding ||
+        boostTimer > 0f;
 
     /// <summary>Multiplicador de velocidad/duración activo para la acción actual (1f fuera de boost).</summary>
     public float CurrentActionMultiplier { get; private set; } = 1f;
@@ -90,15 +127,23 @@ public class PlayerStateMachine
     /// <summary>Dirección del giro activo (-1 izquierda, +1 derecha, 0 ninguno).</summary>
     public int CurrentTurnDirection { get; private set; }
 
-    /// <summary>Indica si el estado actual permite iniciar un giro de esquina de inmediato.</summary>
+    /// <summary>Indica si el estado actual permite iniciar un giro de esquina o transición de cruce de inmediato.</summary>
     public bool CanExecuteTurn =>
         CurrentState != PlayerState.MovingLeft &&
         CurrentState != PlayerState.MovingRight &&
         CurrentState != PlayerState.Sliding &&
-        CurrentState != PlayerState.Turning;
+        CurrentState != PlayerState.Turning &&
+        CurrentState != PlayerState.AligningLane &&
+        CurrentState != PlayerState.WaitingDecision;
 
     /// <summary>Evento emitido cada vez que ocurre una transición válida: (estadoAnterior, estadoNuevo).</summary>
     public event Action<PlayerState, PlayerState> OnStateChanged;
+
+    /// <summary>Evento emitido cuando el jugador selecciona una opción válida en <see cref="PlayerState.WaitingDecision"/>.</summary>
+    public event Action<PlayerCommand> OnDecisionSelected;
+
+    /// <summary>Hook emitido cuando el jugador llega en Boosted o Sliding a un carril DeadEnd (reservado para sistema de tropiezo/choque).</summary>
+    public event Action OnDeadEndStumble;
 
     /// <summary>
     /// Inicializa la máquina de estados con la configuración de duraciones y multiplicadores del personaje.
@@ -113,8 +158,36 @@ public class PlayerStateMachine
     /// </summary>
     public void Tick(float deltaTime, PlayerCommand command, Func<int, bool> canChangeLane, Action<int> onLaneChangeCommitted)
     {
-        if (CurrentState == PlayerState.Turning)
+        if (CurrentState == PlayerState.Turning || CurrentState == PlayerState.AligningLane)
         {
+            return;
+        }
+
+        if (CurrentState == PlayerState.WaitingDecision)
+        {
+            switch (command)
+            {
+                case PlayerCommand.Left:
+                    if (activeDecisionOptions.AllowLeft)
+                    {
+                        OnDecisionSelected?.Invoke(PlayerCommand.Left);
+                    }
+                    break;
+
+                case PlayerCommand.Right:
+                    if (activeDecisionOptions.AllowRight)
+                    {
+                        OnDecisionSelected?.Invoke(PlayerCommand.Right);
+                    }
+                    break;
+
+                case PlayerCommand.Run:
+                    if (activeDecisionOptions.AllowStraight)
+                    {
+                        OnDecisionSelected?.Invoke(PlayerCommand.Run);
+                    }
+                    break;
+            }
             return;
         }
 
@@ -264,11 +337,7 @@ public class PlayerStateMachine
     public void EnterTurning(float rotationDegrees)
     {
         bool wasBoosted = boostTimer > 0f;
-        boostTimer = 0f;
-        actionTimer = 0f;
-        ResetChains();
-        CurrentActionMultiplier = 1f;
-        CurrentActionDuration = 0f;
+        ClearTimersAndChains();
         CurrentTurnDirection = wasBoosted ? (rotationDegrees >= 0f ? 1 : -1) : 0;
         TransitionTo(PlayerState.Turning);
     }
@@ -278,13 +347,79 @@ public class PlayerStateMachine
     /// </summary>
     public void ExitTurning()
     {
+        ClearTimersAndChains();
+        CurrentTurnDirection = 0;
+        TransitionTo(PlayerState.Running);
+    }
+
+    /// <summary>
+    /// Entra al estado <see cref="PlayerState.AligningLane"/> para alinearse suavemente hacia un carril destino en embudos o cambios de ancho.
+    /// </summary>
+    public void EnterAligningLane()
+    {
+        ClearTimersAndChains();
+        CurrentTurnDirection = 0;
+        TransitionTo(PlayerState.AligningLane);
+    }
+
+    /// <summary>
+    /// Finaliza el estado <see cref="PlayerState.AligningLane"/> y devuelve al jugador a <see cref="PlayerState.Running"/>.
+    /// </summary>
+    public void ExitAligningLane()
+    {
+        ClearTimersAndChains();
+        CurrentTurnDirection = 0;
+        TransitionTo(PlayerState.Running);
+    }
+
+    /// <summary>
+    /// Entra al estado <see cref="PlayerState.WaitingDecision"/>. Si se llegó en Boosted o Sliding a un DeadEnd, dispara <see cref="OnDeadEndStumble"/>.
+    /// </summary>
+    public void EnterWaitingDecision(DecisionOptions options, bool isDeadEnd)
+    {
+        bool shouldStumble = isDeadEnd && IsBoostOrSlideActive;
+        ClearTimersAndChains();
+        CurrentTurnDirection = 0;
+        activeDecisionOptions = options;
+        TransitionTo(PlayerState.WaitingDecision);
+
+        if (shouldStumble)
+        {
+            OnDeadEndStumble?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Sale de <see cref="PlayerState.WaitingDecision"/> directamente hacia <see cref="PlayerState.Running"/>.
+    /// </summary>
+    public void ExitWaitingDecisionToRunning()
+    {
+        activeDecisionOptions = DecisionOptions.None;
+        ClearTimersAndChains();
+        TransitionTo(PlayerState.Running);
+    }
+
+    /// <summary>
+    /// Sale de <see cref="PlayerState.WaitingDecision"/> ejecutando un paso lateral de 1 carril en la banqueta actual (usado al salir de un DeadEnd en T).
+    /// </summary>
+    public void ExitWaitingDecisionWithLaneStep(int laneDelta, Action<int> onLaneChangeCommitted)
+    {
+        activeDecisionOptions = DecisionOptions.None;
+        ClearTimersAndChains();
+        onLaneChangeCommitted?.Invoke(laneDelta);
+        CurrentActionMultiplier = 1f;
+        CurrentActionDuration = Mathf.Max(MinActionDuration, data.movementDuration);
+        actionTimer = CurrentActionDuration;
+        TransitionTo(laneDelta < 0 ? PlayerState.MovingLeft : PlayerState.MovingRight);
+    }
+
+    private void ClearTimersAndChains()
+    {
         boostTimer = 0f;
         actionTimer = 0f;
         ResetChains();
         CurrentActionMultiplier = 1f;
         CurrentActionDuration = 0f;
-        CurrentTurnDirection = 0;
-        TransitionTo(PlayerState.Running);
     }
 
     private void ResetChains()

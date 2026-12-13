@@ -15,6 +15,9 @@ public class playerController : MonoBehaviour
     /// <summary>Transform del nodo hijo visual (modelo/Animator) donde se aplica la rotación estética del slide.</summary>
     [SerializeField] private Transform visualRoot;
 
+    /// <summary>Banqueta inicial opcional desde la cual se leen laneCount, eje y ramas iniciales. Si es null se usa el modo legacy de 5 carriles.</summary>
+    [SerializeField] private banquetaData startingSidewalk;
+
     [Header("Navigation Settings")]
     /// <summary>Eje inicial de desplazamiento y lectura en tiempo real del eje activo.</summary>
     public string currentAxis = "z+";
@@ -28,17 +31,20 @@ public class playerController : MonoBehaviour
     /// <summary>Duración en segundos de la rotación suave del jugador al girar en una esquina.</summary>
     [SerializeField, Min(0.01f)] private float turnRotationDuration = 0.3f;
 
+    /// <summary>Duración mínima en segundos de la alineación suave en embudos o cambios de ancho.</summary>
+    [SerializeField, Min(0.05f)] private float minLaneAlignmentDuration = 0.2f;
+
     [Header("Runtime Debug (Read-Only)")]
     /// <summary>Último comando leído desde GameMaster (solo referencia de depuración).</summary>
     public PlayerCommand currentInput = PlayerCommand.None;
 
-    /// <summary>Módulo encargado de ejes, carriles e intersecciones de esquinas.</summary>
+    /// <summary>Módulo encargado de ejes, carriles variables, embudos y cruces.</summary>
     private LaneNavigationSystem navigation;
 
     /// <summary>Módulo de máquina de estados y temporizadores de acciones.</summary>
     private PlayerStateMachine stateMachine;
 
-    /// <summary>Módulo de física de velocidades, snaps de posición y rotaciones de giro.</summary>
+    /// <summary>Módulo de física de velocidades, snaps de posición, alineaciones y rotaciones de giro.</summary>
     private PlayerMotor motor;
 
     /// <summary>Módulo de sincronización de animaciones y rotación visual desacoplada.</summary>
@@ -48,7 +54,7 @@ public class playerController : MonoBehaviour
     private bool needsLaneSnap;
 
     /// <summary>
-    /// Resuelve componentes requeridos, instancia los cuatro módulos del jugador y suscribe el evento de cambio de estado.
+    /// Resuelve componentes requeridos, instancia los cuatro módulos del jugador y suscribe los eventos de estado y decisión.
     /// </summary>
     private void Awake()
     {
@@ -67,6 +73,8 @@ public class playerController : MonoBehaviour
         visualController = new PlayerVisualController(animator, visualRoot);
 
         stateMachine.OnStateChanged += HandleStateChanged;
+        stateMachine.OnDecisionSelected += HandleDecisionSelected;
+        stateMachine.OnDeadEndStumble += HandleDeadEndStumble;
     }
 
     /// <summary>
@@ -77,16 +85,26 @@ public class playerController : MonoBehaviour
         if (stateMachine != null)
         {
             stateMachine.OnStateChanged -= HandleStateChanged;
+            stateMachine.OnDecisionSelected -= HandleDecisionSelected;
+            stateMachine.OnDeadEndStumble -= HandleDeadEndStumble;
         }
     }
 
     /// <summary>
-    /// Inicializa los 5 carriles a partir de la posición y eje iniciales y sincroniza el estado visual inicial.
+    /// Inicializa los carriles a partir de la banqueta inicial (si existe) o de la posición/eje actuales y sincroniza el estado visual inicial.
     /// </summary>
     private void Start()
     {
         Vector2 startXZ = new Vector2(transform.position.x, transform.position.z);
-        navigation.Initialize(currentAxis, startXZ, initialLaneIndex: 0);
+        int initialLaneCount = startingSidewalk != null ? startingSidewalk.LaneCount : 5;
+        string initialAxis = currentAxis;
+
+        if (startingSidewalk != null && startingSidewalk.TryGetPrimaryAxis(out RailAxis sidewalkAxis))
+        {
+            initialAxis = sidewalkAxis.Name;
+        }
+
+        navigation.Initialize(initialAxis, startXZ, initialLaneCount, initialLaneIndex: -1, initialSidewalk: startingSidewalk);
         currentAxis = navigation.CurrentAxis.Name;
         visualController.ApplyState(stateMachine.CurrentState);
     }
@@ -113,7 +131,7 @@ public class playerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Ejecuta en el ciclo físico el avance de rotaciones de esquina, la evaluación de giros pendientes, el alineado de carril y el movimiento del Rigidbody.
+    /// Ejecuta en el ciclo físico rotaciones de esquina, alineaciones de embudo, evaluación de navegación/cruces y movimiento del Rigidbody.
     /// </summary>
     private void FixedUpdate()
     {
@@ -127,29 +145,54 @@ public class playerController : MonoBehaviour
             return;
         }
 
-        if (navigation.HasPendingTurn)
+        if (motor.IsAligningLane)
         {
-            Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
-            float maxSpeed = Mathf.Max(
-                player_data.regularSpeed,
-                Mathf.Max(
-                    player_data.ActiveBoostSpeed,
-                    player_data.boostedSpeed * Mathf.Max(1f, stateMachine.CurrentActionMultiplier)
-                )
-            );
-            float maxStep = maxSpeed * Time.fixedDeltaTime;
-            TurnTriggerResult turnResult = navigation.EvaluatePendingTurn(posXZ, maxStep, stateMachine.CanExecuteTurn);
-
-            if (turnResult.ShouldStartTurn)
+            motor.ApplyMovement(PlayerState.AligningLane);
+            if (motor.StepLaneAlignment(Time.fixedDeltaTime))
             {
-                StartCornerTurn(turnResult);
-                return;
+                FinishLaneAlignment();
             }
+            return;
+        }
+
+        if (stateMachine.CurrentState == PlayerState.WaitingDecision)
+        {
+            motor.ApplyMovement(PlayerState.WaitingDecision);
+            return;
+        }
+
+        Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
+        float maxSpeed = Mathf.Max(
+            player_data.regularSpeed,
+            Mathf.Max(
+                player_data.ActiveBoostSpeed,
+                player_data.boostedSpeed * Mathf.Max(1f, stateMachine.CurrentActionMultiplier)
+            )
+        );
+        float maxStep = maxSpeed * Time.fixedDeltaTime;
+        NavigationStepResult navResult = navigation.EvaluateNavigation(posXZ, maxStep, stateMachine.CanExecuteTurn);
+
+        switch (navResult.Kind)
+        {
+            case NavigationActionKind.StartTurn:
+                StartCornerTurn(navResult.TargetPositionXZ, navResult.RotationDegrees);
+                return;
+
+            case NavigationActionKind.StartAlignment:
+                StartLaneAlignment(navResult.TargetPositionXZ, navResult.RotationDegrees);
+                return;
+
+            case NavigationActionKind.StartDecisionStop:
+                StartDecisionStop(navResult.TargetPositionXZ, navResult.DecisionOptions, navResult.IsDeadEnd);
+                return;
+
+            case NavigationActionKind.SwitchSidewalkDirect:
+                currentAxis = navigation.CurrentAxis.Name;
+                break;
         }
 
         if (needsLaneSnap && stateMachine.CurrentState != PlayerState.MovingLeft && stateMachine.CurrentState != PlayerState.MovingRight)
         {
-            Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
             motor.SnapHorizontalPosition(navigation.ProjectOntoCurrentLane(posXZ));
             needsLaneSnap = false;
         }
@@ -162,7 +205,7 @@ public class playerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Detecta la entrada al volumen trigger de una banqueta (<see cref="banquetaData"/>) y encola el giro hacia su eje correspondiente.
+    /// Detecta la entrada al volumen trigger de una banqueta (<see cref="banquetaData"/>) y encola el giro o desvío correspondiente.
     /// </summary>
     private void OnTriggerEnter(Collider other)
     {
@@ -171,7 +214,10 @@ public class playerController : MonoBehaviour
             return;
         }
 
-        if (stateMachine.CurrentState == PlayerState.Turning || navigation.HasPendingTurn)
+        if (stateMachine.CurrentState == PlayerState.Turning ||
+            stateMachine.CurrentState == PlayerState.AligningLane ||
+            stateMachine.CurrentState == PlayerState.WaitingDecision ||
+            navigation.HasPendingTurn)
         {
             return;
         }
@@ -181,10 +227,41 @@ public class playerController : MonoBehaviour
             return;
         }
 
+        if (sidewalk == navigation.CurrentSidewalk || navigation.IsOutgoingBranchOfCurrentSidewalk(sidewalk))
+        {
+            return;
+        }
+
+        // Si la banqueta actual ya define salidas explícitas (embudo, cruce o enlace a banqueta cuadrada),
+        // ignorar triggers automáticos externos para evitar que ramas del siguiente bloque secuestren la transición.
+        // Los desvíos opcionales a mitad de banqueta (RequireDecisionStop = true) siguen permitidos.
+        if (!sidewalk.RequireDecisionStop &&
+            navigation.CurrentSidewalk != null &&
+            navigation.CurrentSidewalk.HasOutgoingBranches)
+        {
+            return;
+        }
+
         Vector2 playerPosXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
         if (sidewalk.TryResolveTargetAxis(playerPosXZ, navigation.CurrentAxis, out RailAxis targetAxis))
         {
-            navigation.TryQueueTurn(targetAxis, sidewalk.CenterXZ);
+            navigation.TryQueueSidewalkTrigger(sidewalk, targetAxis, playerPosXZ);
+        }
+    }
+
+    /// <summary>
+    /// Limpia el registro de desvíos ignorados cuando el jugador sale del trigger correspondiente.
+    /// </summary>
+    private void OnTriggerExit(Collider other)
+    {
+        if (!other.isTrigger)
+        {
+            return;
+        }
+
+        if (other.TryGetComponent(out banquetaData sidewalk) && sidewalk.IsTurnTrigger(other))
+        {
+            navigation.NotifyExitedDetourTrigger(sidewalk);
         }
     }
 
@@ -193,7 +270,10 @@ public class playerController : MonoBehaviour
     /// </summary>
     private void HandleStateChanged(PlayerState previous, PlayerState next)
     {
-        if ((previous == PlayerState.MovingLeft || previous == PlayerState.MovingRight) && next != PlayerState.Turning)
+        if ((previous == PlayerState.MovingLeft || previous == PlayerState.MovingRight) &&
+            next != PlayerState.Turning &&
+            next != PlayerState.AligningLane &&
+            next != PlayerState.WaitingDecision)
         {
             needsLaneSnap = true;
         }
@@ -205,23 +285,66 @@ public class playerController : MonoBehaviour
     }
 
     /// <summary>
+    /// Ejecuta la acción de navegación correspondiente cuando el jugador elige una dirección en <see cref="PlayerState.WaitingDecision"/>.
+    /// </summary>
+    private void HandleDecisionSelected(PlayerCommand choice)
+    {
+        Vector2 posXZ = new Vector2(player_rigidbody.position.x, player_rigidbody.position.z);
+        DecisionResolution resolution = navigation.ResolveDecision(choice, posXZ);
+
+        switch (resolution.Kind)
+        {
+            case DecisionResolutionKind.ContinueStraight:
+                currentAxis = navigation.CurrentAxis.Name;
+                stateMachine.ExitWaitingDecisionToRunning();
+                break;
+
+            case DecisionResolutionKind.StepOnCurrentSidewalk:
+                stateMachine.ExitWaitingDecisionWithLaneStep(
+                    resolution.LaneDelta,
+                    delta => navigation.CommitLaneChange(delta)
+                );
+                break;
+
+            case DecisionResolutionKind.StartTurn:
+                StartCornerTurn(resolution.TargetPositionXZ, resolution.RotationDegrees);
+                break;
+
+            case DecisionResolutionKind.StartAlignment:
+                StartLaneAlignment(resolution.TargetPositionXZ, resolution.RotationDegrees);
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Hook temporal para tropiezo al llegar en Boosted o Sliding a un carril DeadEnd (se conectará al estado de choque/tropiezo futuro).
+    /// </summary>
+    private void HandleDeadEndStumble()
+    {
+        Debug.Log("[Figmea] Tropiezo en DeadEnd (hook temporal hasta implementar estado de choque/tropiezo).");
+    }
+
+    /// <summary>
     /// Inicia el giro físico en una esquina: alinea al punto exacto, bloquea el input, notifica la rotación a la cámara e inicia la interpolación de giro.
     /// </summary>
-    private void StartCornerTurn(TurnTriggerResult turnResult)
+    private void StartCornerTurn(Vector2 targetXZ, float rotationDegrees)
     {
         needsLaneSnap = false;
-        motor.SnapHorizontalPosition(turnResult.TargetPositionXZ);
-        stateMachine.EnterTurning(turnResult.RotationDegrees);
+        motor.SnapHorizontalPosition(targetXZ);
+        stateMachine.EnterTurning(rotationDegrees);
         currentAxis = navigation.CurrentAxis.Name;
 
         if (GameMaster.Instance != null)
         {
             GameMaster.Instance.activeInput = false;
-            GameMaster.Instance.cameraRotation = turnResult.RotationDegrees;
+            if (Mathf.Abs(rotationDegrees) > 0.01f)
+            {
+                GameMaster.Instance.cameraRotation = rotationDegrees;
+            }
         }
 
         motor.ApplyMovement(PlayerState.Turning);
-        motor.BeginTurnRotation(turnResult.RotationDegrees, turnRotationDuration);
+        motor.BeginTurnRotation(rotationDegrees, turnRotationDuration);
     }
 
     /// <summary>
@@ -235,5 +358,51 @@ public class playerController : MonoBehaviour
         {
             GameMaster.Instance.activeInput = true;
         }
+    }
+
+    /// <summary>
+    /// Inicia una alineación suave hacia un carril destino (embudo colineal sin cámara, o diagonal/perpendicular con cámara).
+    /// </summary>
+    private void StartLaneAlignment(Vector2 targetXZ, float rotationDegrees)
+    {
+        needsLaneSnap = false;
+        stateMachine.EnterAligningLane();
+        currentAxis = navigation.CurrentAxis.Name;
+
+        if (GameMaster.Instance != null)
+        {
+            GameMaster.Instance.activeInput = false;
+            if (Mathf.Abs(rotationDegrees) > 0.01f)
+            {
+                GameMaster.Instance.cameraRotation = rotationDegrees;
+            }
+        }
+
+        motor.ApplyMovement(PlayerState.AligningLane);
+        motor.BeginLaneAlignment(targetXZ, rotationDegrees, player_data.regularSpeed, minLaneAlignmentDuration);
+    }
+
+    /// <summary>
+    /// Finaliza la alineación suave restaurando el estado Running y rehabilitando el input en GameMaster.
+    /// </summary>
+    private void FinishLaneAlignment()
+    {
+        stateMachine.ExitAligningLane();
+
+        if (GameMaster.Instance != null)
+        {
+            GameMaster.Instance.activeInput = true;
+        }
+    }
+
+    /// <summary>
+    /// Detiene a Robert en un punto de decisión (DeadEnd, banqueta cuadrada o desvío opcional) sin pausar el reloj del mundo.
+    /// </summary>
+    private void StartDecisionStop(Vector2 stopXZ, DecisionOptions options, bool isDeadEnd)
+    {
+        needsLaneSnap = false;
+        motor.SnapHorizontalPosition(stopXZ);
+        motor.ApplyMovement(PlayerState.WaitingDecision);
+        stateMachine.EnterWaitingDecision(options, isDeadEnd);
     }
 }
