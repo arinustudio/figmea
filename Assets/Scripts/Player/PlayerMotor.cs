@@ -127,6 +127,19 @@ public class PlayerMotor
     }
 
     /// <summary>
+    /// Orienta instantáneamente el Rigidbody y Transform hacia el ángulo Yaw del eje indicado.
+    /// </summary>
+    public void OrientToAxis(RailAxis axis)
+    {
+        Quaternion targetRot = Quaternion.Euler(0f, axis.YawDegrees, 0f);
+        if (rigidbody != null)
+        {
+            rigidbody.rotation = targetRot;
+        }
+        rootTransform.rotation = targetRot;
+    }
+
+    /// <summary>
     /// Inicia una rotación física suave en el eje Y de <paramref name="deltaDegrees"/> grados durante <paramref name="duration"/> segundos.
     /// </summary>
     public void BeginTurnRotation(float deltaDegrees, float duration = 0.3f)

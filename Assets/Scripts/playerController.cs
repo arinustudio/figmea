@@ -19,8 +19,17 @@ public class playerController : MonoBehaviour
     [SerializeField] private banquetaData startingSidewalk;
 
     [Header("Navigation Settings")]
-    /// <summary>Eje inicial de desplazamiento y lectura en tiempo real del eje activo.</summary>
+    /// <summary>Eje inicial de desplazamiento y lectura en tiempo real del eje activo. Define también el orden de los carriles.</summary>
     public string currentAxis = "z+";
+
+    /// <summary>Índice base 0 del carril inicial sobre la banqueta (0 = extremo izquierdo según currentAxis).</summary>
+    [SerializeField, Min(0)] private int initialLaneIndex = 2;
+
+    /// <summary>Si es verdadero, al iniciar Play Mode alinea automáticamente la posición XZ de Robert al carril inicial configurado.</summary>
+    [SerializeField] private bool snapToLaneOnStart = true;
+
+    /// <summary>Si es verdadero, al iniciar Play Mode orienta el Transform/Rigidbody de Robert hacia <see cref="currentAxis"/>.</summary>
+    [SerializeField] private bool orientToAxisOnStart = true;
 
     /// <summary>Separación lateral en metros entre carriles adyacentes.</summary>
     [SerializeField, Min(0.01f)] private float laneSpacing = 2f;
@@ -52,6 +61,38 @@ public class playerController : MonoBehaviour
 
     /// <summary>Indica que se completó un cambio de carril y debe alinearse la posición horizontal a la recta del carril en el siguiente FixedUpdate.</summary>
     private bool needsLaneSnap;
+
+    // Propiedades de solo lectura para sistemas externos (NPCManager, arquetipos reactivos, etc.)
+    /// <summary>Banqueta inicial configurada en el Inspector.</summary>
+    public banquetaData StartingSidewalk => startingSidewalk;
+
+    /// <summary>Índice base 0 del carril inicial configurado en el Inspector.</summary>
+    public int InitialLaneIndex => initialLaneIndex;
+
+    /// <summary>Separación lateral en metros entre carriles.</summary>
+    public float LaneSpacing => laneSpacing;
+
+    /// <summary>Eje de avance actualmente activo de Robert.</summary>
+    public RailAxis CurrentAxis => navigation != null && navigation.IsInitialized
+        ? navigation.CurrentAxis
+        : ResolveInitialAxis();
+
+    /// <summary>Índice base 0 del carril actual de Robert.</summary>
+    public int CurrentLaneIndex => navigation != null ? navigation.LaneIndex : 0;
+
+    /// <summary>Cantidad de carriles de la banqueta actual de Robert.</summary>
+    public int CurrentLaneCount => navigation != null ? navigation.CurrentLaneCount : 5;
+
+    /// <summary>Banqueta actualmente recorrida por Robert.</summary>
+    public banquetaData CurrentSidewalk => navigation != null ? navigation.CurrentSidewalk : startingSidewalk;
+
+    /// <summary>Estado actual de la máquina de estados de Robert.</summary>
+    public PlayerState CurrentState => stateMachine != null ? stateMachine.CurrentState : PlayerState.Running;
+
+    /// <summary>Posición horizontal XZ actual de Robert.</summary>
+    public Vector2 PositionXZ => player_rigidbody != null
+        ? new Vector2(player_rigidbody.position.x, player_rigidbody.position.z)
+        : new Vector2(transform.position.x, transform.position.z);
 
     /// <summary>
     /// Resuelve componentes requeridos, instancia los cuatro módulos del jugador y suscribe los eventos de estado y decisión.
@@ -91,22 +132,73 @@ public class playerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Inicializa los carriles a partir de la banqueta inicial (si existe) o de la posición/eje actuales y sincroniza el estado visual inicial.
+    /// Inicializa los carriles a partir de <see cref="currentAxis"/>, el carril inicial y la banqueta inicial (si existe), alineando posición, orientación y estado visual.
     /// </summary>
     private void Start()
     {
         Vector2 startXZ = new Vector2(transform.position.x, transform.position.z);
         int initialLaneCount = startingSidewalk != null ? startingSidewalk.LaneCount : 5;
-        string initialAxis = currentAxis;
+        RailAxis resolvedAxis = ResolveInitialAxis();
+        int clampedInitialLane = Mathf.Clamp(initialLaneIndex, 0, Mathf.Max(0, initialLaneCount - 1));
 
-        if (startingSidewalk != null && startingSidewalk.TryGetPrimaryAxis(out RailAxis sidewalkAxis))
+        navigation.Initialize(resolvedAxis.Name, startXZ, initialLaneCount, clampedInitialLane, startingSidewalk);
+        currentAxis = navigation.CurrentAxis.Name;
+
+        if (snapToLaneOnStart && startingSidewalk != null)
         {
-            initialAxis = sidewalkAxis.Name;
+            motor.SnapHorizontalPosition(navigation.ProjectOntoCurrentLane(startXZ));
         }
 
-        navigation.Initialize(initialAxis, startXZ, initialLaneCount, initialLaneIndex: -1, initialSidewalk: startingSidewalk);
-        currentAxis = navigation.CurrentAxis.Name;
+        if (orientToAxisOnStart)
+        {
+            motor.OrientToAxis(navigation.CurrentAxis);
+        }
+
         visualController.ApplyState(stateMachine.CurrentState);
+    }
+
+    /// <summary>
+    /// Resuelve el eje configurado en <see cref="currentAxis"/> (fuente única de verdad en Edit Mode y Play Mode).
+    /// </summary>
+    public RailAxis ResolveInitialAxis()
+    {
+        return RailAxis.TryParse(currentAxis, out RailAxis parsed) ? parsed : RailAxis.Default;
+    }
+
+    /// <summary>
+    /// Calcula la posición XZ proyectada sobre la línea del carril inicial configurado usando <see cref="currentAxis"/> para ordenar los carriles.
+    /// </summary>
+    public Vector2 ComputeAlignedPositionXZ(Vector2 referenceXZ)
+    {
+        if (startingSidewalk == null)
+        {
+            return referenceXZ;
+        }
+
+        RailAxis axis = ResolveInitialAxis();
+        int laneCount = Mathf.Clamp(startingSidewalk.LaneCount, 1, LaneNavigationSystem.MaxSupportedLanes);
+        int clampedLane = Mathf.Clamp(initialLaneIndex, 0, laneCount - 1);
+        float lateralOffset = banquetaData.GetLaneOffset(clampedLane, laneCount, laneSpacing);
+        Vector2 laneAnchor = startingSidewalk.CenterXZ + axis.Right * lateralOffset;
+        float forwardProjection = Vector2.Dot(referenceXZ - laneAnchor, axis.Direction);
+        return laneAnchor + axis.Direction * forwardProjection;
+    }
+
+    /// <summary>
+    /// Alinea el Transform de Robert al carril inicial y eje configurados en el Inspector.
+    /// </summary>
+    [ContextMenu("Snap Robert to Lane & Axis")]
+    public void SnapToConfiguredLane()
+    {
+        RailAxis axis = ResolveInitialAxis();
+        if (startingSidewalk != null)
+        {
+            Vector2 currentXZ = new Vector2(transform.position.x, transform.position.z);
+            Vector2 alignedXZ = ComputeAlignedPositionXZ(currentXZ);
+            transform.position = new Vector3(alignedXZ.x, transform.position.y, alignedXZ.y);
+        }
+
+        transform.rotation = Quaternion.Euler(0f, axis.YawDegrees, 0f);
     }
 
     /// <summary>
@@ -404,5 +496,38 @@ public class playerController : MonoBehaviour
         motor.SnapHorizontalPosition(stopXZ);
         motor.ApplyMovement(PlayerState.WaitingDecision);
         stateMachine.EnterWaitingDecision(options, isDeadEnd);
+    }
+
+    private void OnValidate()
+    {
+        int maxLane = startingSidewalk != null ? Mathf.Max(0, startingSidewalk.LaneCount - 1) : 4;
+        initialLaneIndex = Mathf.Clamp(initialLaneIndex, 0, maxLane);
+    }
+
+    private void OnDrawGizmosSelected()
+    {
+        RailAxis axis = Application.isPlaying && navigation != null
+            ? navigation.CurrentAxis
+            : ResolveInitialAxis();
+
+        Vector3 origin = transform.position + Vector3.up * 0.5f;
+        Vector3 forward = new Vector3(axis.Direction.x, 0f, axis.Direction.y);
+
+        // Flecha del eje de avance de Robert
+        Gizmos.color = Color.green;
+        Gizmos.DrawLine(origin, origin + forward * 3f);
+        Gizmos.DrawSphere(origin + forward * 3f, 0.18f);
+
+        // Previsualización de la línea del carril inicial configurado
+        if (startingSidewalk != null)
+        {
+            Vector2 currentXZ = new Vector2(transform.position.x, transform.position.z);
+            Vector2 alignedXZ = ComputeAlignedPositionXZ(currentXZ);
+            Vector3 alignedPos = new Vector3(alignedXZ.x, transform.position.y + 0.15f, alignedXZ.y);
+
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(alignedPos, 0.28f);
+            Gizmos.DrawLine(alignedPos - forward * 3f, alignedPos + forward * 6f);
+        }
     }
 }

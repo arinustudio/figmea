@@ -12,6 +12,12 @@ public readonly struct RailAxis : IEquatable<RailAxis>
         "z+", "x+z+", "x+", "x+z-", "z-", "x-z-", "x-", "x-z+"
     };
 
+    /// <summary>Lista de solo lectura con los 8 nombres válidos de ejes en sentido horario.</summary>
+    public static readonly string[] ValidNames =
+    {
+        "z+", "x+z+", "x+", "x+z-", "z-", "x-z-", "x-", "x-z+"
+    };
+
     /// <summary>Nombres de los 8 ejes ordenados por ángulo trigonométrico estándar (0° en x+ incrementando de 45° en 45°).</summary>
     private static readonly string[] DegreeNames =
     {
@@ -32,6 +38,9 @@ public readonly struct RailAxis : IEquatable<RailAxis>
 
     /// <summary>Vector unitario perpendicular hacia la derecha respecto a <see cref="Direction"/> en el plano XZ.</summary>
     public Vector2 Right { get; }
+
+    /// <summary>Ángulo Yaw en grados en el espacio de mundo de Unity (0° en z+, +90° en x+, ±180° en z-, -90° en x-).</summary>
+    public float YawDegrees => Mathf.Atan2(Direction.x, Direction.y) * Mathf.Rad2Deg;
 
     /// <summary>Devuelve el eje exactamente opuesto (rotado 180°, es decir, +4 posiciones en sentido horario).</summary>
     public RailAxis Opposite

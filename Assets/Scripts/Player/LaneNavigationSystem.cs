@@ -147,7 +147,10 @@ public class LaneNavigationSystem
     private Vector2 activeDecisionStopXZ;
 
     /// <summary>Eje de avance actualmente activo.</summary>
-    public RailAxis CurrentAxis { get; private set; }
+    public RailAxis CurrentAxis { get; private set; } = RailAxis.Default;
+
+    /// <summary>Indica si <see cref="Initialize"/> ya fue ejecutado al menos una vez.</summary>
+    public bool IsInitialized { get; private set; }
 
     /// <summary>Cantidad actual de carriles de la banqueta activa.</summary>
     public int CurrentLaneCount { get; private set; } = 5;
@@ -196,7 +199,7 @@ public class LaneNavigationSystem
 
         TryBuildRailsForAxis(CurrentAxis, centralAnchor, CurrentLaneCount, currentRailAnchors);
 
-        if (initialSidewalk != null)
+        if (initialSidewalk != null && initialLaneIndex < 0)
         {
             LaneIndex = FindClosestLaneIndex(startPositionXZ, currentRailAnchors, CurrentLaneCount, CurrentAxis);
         }
@@ -205,6 +208,7 @@ public class LaneNavigationSystem
         ClearPendingTurn();
         ClearPendingDetour();
         activeDecisionSource = ActiveDecisionSource.None;
+        IsInitialized = true;
     }
 
     /// <summary>
